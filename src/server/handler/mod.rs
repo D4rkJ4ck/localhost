@@ -2,6 +2,7 @@ mod cgi;
 mod file_system;
 pub mod http;
 mod upload;
+mod delete;
 
 use {
     super::SessionStore,
@@ -38,3 +39,4 @@ pub struct Cgi {
 }
 
 pub struct Upload;
+pub struct Delete;

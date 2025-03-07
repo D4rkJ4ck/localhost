@@ -19,6 +19,7 @@ impl From<&str> for Method {
         match s {
             "GET" => Self::GET,
             "POST" => Self::POST,
+            "DELETE" => Self::DELETE,
             _ => Self::Uninitialized,
         }
     }

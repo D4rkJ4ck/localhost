@@ -1,9 +1,7 @@
 use {
     super::{
         handler::{
-            Handler,
-            Http,
-            Upload,
+            Delete, Handler, Http, Upload
         },
         Route,
         Router,
@@ -134,6 +132,7 @@ impl Router {
                     "upload" => match request.method {
                         Method::GET => Upload::serve_form(),
                         Method::POST => Upload::handle(&request),
+                        Method::DELETE => Delete::delete(&request),
                         _ => Err(HttpErr::from(405)),
                     },
                     _ => Http::handle(&request),
