@@ -23,7 +23,7 @@ pub(super) struct Request {
     pub resource: Resource,
     pub method:   Method,
     pub headers:  Headers,
-    pub body:     String,
+    pub body:     Vec<u8>,
 }
 
 #[derive(Debug, PartialEq, Clone)]

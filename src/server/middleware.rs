@@ -26,7 +26,7 @@ impl<'a> Middleware<'a> {
     }
 
     pub fn logger(&self) -> HttpResult<&Self> {
-        debug!(self.request);
+       // debug!(self.request);
         Ok(self)
     }
 

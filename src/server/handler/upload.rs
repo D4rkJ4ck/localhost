@@ -1,36 +1,21 @@
 use {
-    super::{
-        Handler,
-        Upload,
-    },
+    super::{Handler, Upload},
     crate::{
         debug,
-        message::{
-            Method,
-            Request,
-            Resource,
-            Response,
-        },
+        message::{Method, Request, Resource, Response},
         server::Middleware,
         utils::{
-            AppErr,
-            HttpErr,
-            HttpResult,
-            BOUNDARY_REGEX,
-            CONTENT_DISPOSITION_REGEX,
-            CONTENT_TYPE_REGEX,
-            TEMPLATES,
+            AppErr, HttpErr, HttpResult, BOUNDARY_REGEX, CONTENT_DISPOSITION_REGEX,
+            CONTENT_TYPE_REGEX, TEMPLATES,
         },
     },
     std::{
         collections::HashMap,
         env,
-        fs::{
-            self,
-            File,
-        },
+        fs::{self, File},
         io::Write,
         path::Path,
+        slice::Windows,
     },
     tera::Context,
 };
@@ -41,31 +26,24 @@ impl Handler for Upload {
         Middleware::check(req)
             .logger()?
             .method(Method::POST)?;
-
+    
         let Resource::Path(_) = &req.resource;
-
-        // Improved multipart content type detection
-        // fmt||debug
-        let _ = debug!(&req.headers);
-
-        match req
-            .headers
-            .get("Content-Type")
-        {
-            Some(content_type) if content_type.contains("multipart/form-data") => {
+    
+        // Vérification améliorée du type de contenu multipart/form-data
+        match req.headers.get("Content-Type") {
+            Some(content_type) if content_type.as_bytes().windows(b"multipart/form-data".len()).any(|w| w == b"multipart/form-data") => {
                 println!("Detected multipart/form-data upload");
                 Self::process_multipart_upload(req)
             }
-            _ => Err(debug!(HttpErr::from(400))), // Not Multipart
+            _ => Err(debug!(HttpErr::from(400))), // Erreur si ce n'est pas du multipart
         }
-    }
+    }    
 }
 
 impl Upload {
     fn process_multipart_upload(req: &Request) -> HttpResult<Response> {
         Middleware::check(req).logger()?;
 
-        // Debug print for content type and length
         println!(
             "Content-Type: {:?}",
             req.headers
@@ -78,19 +56,11 @@ impl Upload {
         );
         println!("Body Length: {}", req.body.len());
 
-        // Print a small part of the body for debugging if not empty
-        if !req.body.is_empty() {
-            println!(
-                "Body starts with: {}",
-                &req.body[..std::cmp::min(100, req.body.len())]
-            );
-        }
-        else {
+        if req.body.is_empty() {
             println!("ERROR: Upload body is empty!");
             return Err(HttpErr::from(400)); // Bad Request
         }
 
-        // More verbose error handling and diagnostics
         let content_type = req
             .headers
             .get("Content-Type")
@@ -99,7 +69,6 @@ impl Upload {
                 HttpErr::from(400)
             })?;
 
-        // Detailed boundary extraction
         let boundary = match BOUNDARY_REGEX.captures(content_type) {
             Some(caps) => {
                 let boundary_value = caps[1].to_string();
@@ -115,20 +84,12 @@ impl Upload {
             }
         };
 
-        // Validate body
-        if req.body.is_empty() {
-            println!("ERROR: Upload body is empty!");
-            return Err(HttpErr::from(400));
-        }
-
-        // Configure upload directory
         let default_dir = format!(
             "{}/public/uploads",
             env!("CARGO_MANIFEST_DIR")
         );
         let upload_dir = env::var("UPLOAD_DIR").unwrap_or(default_dir);
 
-        // Ensure upload directory exists
         if !Path::new(&upload_dir).exists() {
             fs::create_dir_all(&upload_dir).map_err(|e| {
                 println!("Failed to create upload directory: {:?}", e);
@@ -136,29 +97,36 @@ impl Upload {
             })?;
         }
 
-        // Split the body by boundary
-        let parts: Vec<&str> = req
-            .body
-            .split(&boundary)
-            .collect();
+        let boundary_bytes = boundary.as_bytes();
+        let parts = split_by_boundary(&req.body, boundary_bytes);
+        
+        println!("Total parts found: {}", parts.len());
+        
+
         println!("Total parts found: {}", parts.len());
 
         let mut upload_results = Vec::new();
+        let separator = b"\r\n\r\n";
 
-        // Process each part
         for (index, part) in parts
             .iter()
             .enumerate()
             .skip(1)
         {
-            println!("Processing Part {}: {}", index, part);
-
-            if part.starts_with("--") || part.is_empty() {
-                println!("Skipping boundary or empty part");
+            if part.starts_with(b"--") || part.is_empty() {
+                println!("Skipping boundary or empty part \n{:?}",String::from_utf8_lossy(&part));
                 continue;
             }
+            //println!("<=====part : {:?}",String::from_utf8_lossy(&part));
+            let part_str = match String::from_utf8_lossy(&part) {
+                str => str,
+                _ => {
+                    println!("Invalid UTF-8 in part, skipping.");
+                    continue;
+                }
+            };
 
-            match CONTENT_DISPOSITION_REGEX.captures(part) {
+            match CONTENT_DISPOSITION_REGEX.captures(&part_str.to_string()) {
                 Some(caps) => {
                     let field_name = caps[1].to_string();
                     println!("Field Name: {}", field_name);
@@ -169,40 +137,24 @@ impl Upload {
                             .to_string();
                         println!("Filename detected: {}", filename);
 
-                        // Extract content type
-                        let content_type_str =
-                            if let Some(ct_caps) = CONTENT_TYPE_REGEX.captures(part) {
-                                ct_caps[1].to_string()
-                            }
-                            else {
-                                "application/octet-stream".to_string()
-                            };
+                        if let Some(index) = part
+                            .windows(separator.len())
+                            .position(|w| w == separator)
+                        {
+                            let content_start = index + separator.len();
+                            let content = &part[content_start..];
 
-                        // Find the beginning of the actual file content
-                        if let Some(content_start) = part.find("\r\n\r\n") {
-                            let content = &part[(content_start + 4)..];
-
-                            // Remove trailing \r\n
-                            let content = if content.ends_with("\r\n") {
-                                &content[..(content.len() - 2)]
-                            }
-                            else {
-                                content
-                            };
-
-                            // Save the file
                             let file_path = format!("{}/{}", upload_dir, filename);
                             println!("Attempting to save file: {}", file_path);
 
                             match File::create(&file_path) {
-                                Ok(mut file) => match file.write_all(content.as_bytes()) {
+                                Ok(mut file) => match file.write_all(content) {
                                     Ok(_) => {
                                         println!("File saved successfully");
                                         upload_results.push(format!(
-                                            "Uploaded {} ({} bytes, type: {})",
+                                            "Uploaded {} ({} bytes)",
                                             filename,
-                                            content.len(),
-                                            content_type_str
+                                            content.len()
                                         ));
                                     }
                                     Err(e) => {
@@ -214,21 +166,25 @@ impl Upload {
                                 }
                             }
                         }
-                    }
-                    else {
-                        // Regular form field handling
-                        if let Some(content_start) = part.find("\r\n\r\n") {
-                            let content = &part[(content_start + 4)..];
-                            let content = if content.ends_with("\r\n") {
-                                &content[..(content.len() - 2)]
-                            }
-                            else {
-                                content
+                    } else {
+                        if let Some(index) = part
+                            .windows(separator.len())
+                            .position(|w| w == separator)
+                        {
+                            let content_start = index + separator.len();
+                            let content = &part[content_start..];
+
+                            let content_str = match std::str::from_utf8(content) {
+                                Ok(str) => str.trim_end_matches("\r\n"),
+                                Err(_) => {
+                                    println!("Invalid UTF-8 in form field, skipping.");
+                                    continue;
+                                }
                             };
 
                             upload_results.push(format!(
                                 "Form field: {} = {}",
-                                field_name, content
+                                field_name, content_str
                             ));
                         }
                     }
@@ -238,8 +194,8 @@ impl Upload {
                 }
             }
         }
+        println!("boucle fini !!");
 
-        // Render success response
         let mut ctx = Context::new();
         ctx.insert("title", "Upload Complete");
         ctx.insert("results", &upload_results);
@@ -250,8 +206,8 @@ impl Upload {
                 let results_html = upload_results.join("<br>");
                 format!(
                     "<html><head><title>Upload Complete</title></head>
-                    <body><h1>Upload Complete</h1><p>{}</p>
-                    <a href='/'>Back to home</a></body></html>",
+                <body><h1>Upload Complete</h1><p>{}</p>
+                <a href='/'>Back to home</a></body></html>",
                     results_html
                 )
             });
@@ -292,4 +248,23 @@ impl Upload {
 
         Ok(Response::ok(Some(headers), Some(content)))
     }
+}
+
+fn split_by_boundary<'a>(body: &'a [u8], boundary: &'a [u8]) -> Vec<&'a [u8]> {
+    let mut parts = Vec::new();
+    let mut start = 0;
+
+    for (i, window) in body.windows(boundary.len()).enumerate() {
+        if window == boundary {
+            parts.push(&body[start..i]); // Ajouter la partie avant le boundary
+            start = i + boundary.len();  // Déplacer le début après le boundary
+        }
+    }
+
+    // Ajouter la dernière partie après le dernier boundary
+    if start < body.len() {
+        parts.push(&body[start..]);
+    }
+
+    parts
 }

@@ -166,7 +166,7 @@ impl Handler for Cgi {
                 match req.method {
                     Method::POST => {
                         let mut writer = File::from_raw_fd(stdin_pipe[1]);
-                        writer.write_all(&req.body.as_bytes())?;
+                        writer.write_all(&req.body)?;
                         // Signal EOF
                         drop(writer);
                     }

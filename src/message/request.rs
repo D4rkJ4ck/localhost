@@ -1,17 +1,7 @@
 use {
-    super::{
-        Method,
-        Request,
-        Resource,
-    },
-    crate::utils::{
-        process_header_line,
-        process_req_line,
-    },
-    std::{
-        collections::HashMap,
-        fmt,
-    },
+    super::{Method, Request, Resource},
+    crate::utils::{process_header_line, process_req_line},
+    std::{collections::HashMap, fmt, io::BufRead},
 };
 
 impl From<&str> for Method {
@@ -43,44 +33,47 @@ impl Resource {
     }
 }
 
-impl From<String> for Request {
-    fn from(req_str: String) -> Self {
+impl From<Vec<u8>> for Request {
+    fn from(req_bytes: Vec<u8>) -> Self {
         let mut resource = Resource::Path("".to_string());
         let mut method = Method::Uninitialized;
         let mut headers = HashMap::new();
-        let mut body = String::new();
+        let mut body = Vec::new(); // Body en Vec<u8>
 
-        let mut lines = req_str.lines();
-        if let Some(first_line) = lines.next() {
-            if first_line.contains("HTTP") {
-                let (parsed_method, parsed_resource) = process_req_line(first_line);
-                method = parsed_method;
-                resource = parsed_resource;
+        // Rechercher la séquence "\r\n\r\n" qui sépare les headers du body
+        let delimiter = b"\r\n\r\n";
+        if let Some(pos) = req_bytes
+            .windows(delimiter.len())
+            .position(|w| w == delimiter)
+        {
+            let (headers_part, body_part) = req_bytes.split_at(pos + delimiter.len());
+
+            // Convertir la partie headers en String
+            if let Ok(headers_str) = String::from_utf8(headers_part.to_vec()) {
+                let mut lines = headers_str.lines();
+
+                // Lire la première ligne (méthode + ressource)
+                if let Some(first_line) = lines.next() {
+                    if first_line.contains("HTTP") {
+                        let (parsed_method, parsed_resource) = process_req_line(first_line);
+                        method = parsed_method;
+                        resource = parsed_resource;
+                    }
+                }
+
+                // Lire le reste des en-têtes
+                for line in lines {
+                    if !line.is_empty() {
+                        let (key, value) = process_header_line(line);
+                        headers.insert(key, value);
+                    }
+                }
             }
+
+            // Stocker le body en `Vec<u8>`
+            body.extend_from_slice(body_part);
         }
 
-        // Parse headers until empty line
-        let mut reached_body = false;
-        for line in lines {
-            if !reached_body && line.contains(":") {
-                let (key, value) = process_header_line(line);
-                headers.insert(key, value);
-                continue;
-            }
-
-            if line.is_empty() {
-                reached_body = true;
-                continue;
-            }
-
-            // Append to body (with new line if not first line)
-            if !body.is_empty() {
-                body.push('\n');
-            }
-
-            body.push_str(line);
-        }
-        // Parse the incoming HTTP request into HttpRequest struct
         Self {
             resource,
             method,
