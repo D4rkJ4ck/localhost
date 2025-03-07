@@ -245,7 +245,7 @@ impl Multiplexer {
                                 };
                             };
 
-                            client.req_buf.clear();
+                            client.req_buf=vec![];
                         }
                     }
                 }
