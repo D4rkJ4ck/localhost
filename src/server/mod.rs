@@ -8,7 +8,7 @@ use {
     crate::message::Request,
     handler::{
         Api,
-        Cgi,
+        Cgi, Http,
     },
     serde::{
         Deserialize,
@@ -34,6 +34,7 @@ pub struct Server {
 pub struct Router {
     routes:      Option<Vec<Route>>,
     error_pages: Option<HashMap<String, String>>,
+    http:         Option<Http>,
     cgi:         Option<Cgi>,
     api:         Option<Api>,
 }
@@ -51,6 +52,7 @@ pub(super) struct Middleware<'a> {
     request: &'a Request,
 }
 
+#[derive(Serialize, Deserialize)]
 pub struct SessionStore {
     pub sessions: HashMap<String, u64>,
     pub timeout:  Duration,

@@ -37,6 +37,7 @@ pub trait Handler {
     }
 }
 
+#[derive(Serialize, Deserialize)]
 pub struct Http {
     pub session_store: SessionStore,
 }
