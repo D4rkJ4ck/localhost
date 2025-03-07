@@ -49,8 +49,7 @@ impl Router {
     pub fn get_session(&self, path: &str) -> bool {
         for route in self.routes() {
             if let Some(path_route) = &route.path {
-                dbg!(path_route == path);
-                dbg!(path);
+             
 
                 if path_route == path {
                     return route.check_session();
@@ -111,15 +110,15 @@ impl Router {
     pub(crate) fn direct(&self, request: Request) -> Response {
         match &request.resource {
             Resource::Path(s) => {
-                let route: Vec<&str> = s.split("/").collect();
-                
-                let path = match route.iter().next() {
-                    Some(&"") => "/",
-                    Some(p) => debug!(p),
-                    None => "/",
+                let path = if s == "/" {
+                    "/"
+                } else {
+                    let route: Vec<&str> = s.split('/').collect();
+                    match route.get(1) {
+                        Some(&"") | None => "/", 
+                        Some(p) => p,            
+                    }
                 };
-                
-                // let path = if route[0].is_empty() { "/" } else { route[0] };
                 println!("<=================================>");
                 println!("<=====Path : {}=====>", path);
                 println!("<=================================>");
