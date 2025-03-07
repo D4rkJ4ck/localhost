@@ -1,7 +1,17 @@
 use {
-    super::{Method, Request, Resource},
-    crate::utils::{process_header_line, process_req_line},
-    std::{collections::HashMap, fmt, io::BufRead},
+    super::{
+        Method,
+        Request,
+        Resource,
+    },
+    crate::utils::{
+        process_header_line,
+        process_req_line,
+    },
+    std::{
+        collections::HashMap,
+        fmt,
+    },
 };
 
 impl From<&str> for Method {
@@ -21,14 +31,6 @@ impl fmt::Display for Method {
             Method::POST => write!(f, "POST"),
             Method::DELETE => writeln!(f, "DELETE"),
             Method::Uninitialized => write!(f, "Uninitialized Method"),
-        }
-    }
-}
-
-impl Resource {
-    pub fn path(&self) -> &str {
-        match self {
-            Resource::Path(path) => path.as_str(),
         }
     }
 }

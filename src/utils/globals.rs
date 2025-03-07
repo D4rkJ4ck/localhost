@@ -2,20 +2,14 @@ use {
     crate::server::handler::Http,
     lazy_static::lazy_static,
     regex::Regex,
-    std::{
-        collections::HashMap,
-        sync::{
-            LazyLock,
-            RwLock,
-        },
+    std::sync::{
+        LazyLock,
+        RwLock,
     },
     tera::Tera,
 };
 
 pub const TIMEOUT: u64 = 1000;
-
-pub static INTERPRETERS: LazyLock<HashMap<&str, &str>> =
-    LazyLock::new(|| HashMap::from([("py", "python3")]));
 
 pub static TEMPLATES: LazyLock<Tera> = LazyLock::new(|| {
     let root = env!("CARGO_MANIFEST_DIR");

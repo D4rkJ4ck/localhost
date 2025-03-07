@@ -7,8 +7,8 @@ mod session;
 use {
     crate::message::Request,
     handler::{
-        Api,
-        Cgi, Http,
+        Cgi,
+        Http,
     },
     serde::{
         Deserialize,
@@ -34,9 +34,8 @@ pub struct Server {
 pub struct Router {
     routes:      Option<Vec<Route>>,
     error_pages: Option<HashMap<String, String>>,
-    http:         Option<Http>,
+    http:        Option<Http>,
     cgi:         Option<Cgi>,
-    api:         Option<Api>,
 }
 
 #[derive(Serialize, Deserialize)]

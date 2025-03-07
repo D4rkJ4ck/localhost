@@ -31,5 +31,5 @@ pub(super) struct Response {
     status_code: u16,
     status_txt:  String,
     headers:     Option<Headers>,
-    body:        Option<String>,
+    body:        Vec<u8>,
 }

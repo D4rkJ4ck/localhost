@@ -1,15 +1,25 @@
 use {
     super::{
-        handler::{Api, Cgi, Handler, Http, Upload},
-        Route, Router,
+        handler::{
+            Handler,
+            Http,
+            Upload,
+        },
+        Route,
+        Router,
     },
     crate::{
-        debug,
-        message::{Method, Request, Resource, Response},
-        utils::{HttpErr, HTTP},
+        message::{
+            Method,
+            Request,
+            Resource,
+            Response,
+        },
+        utils::{
+            HttpErr,
+            HTTP,
+        },
     },
-    libc::DS,
-    std::collections::HashMap,
 };
 
 impl Route {
@@ -17,17 +27,7 @@ impl Route {
         self.path.is_some() && self.methods.is_some() && self.session.is_some()
     }
 
-    pub fn path(&self) -> &str {
-        self.path.as_ref().unwrap()
-    }
-
-    pub fn allowed_methods(&self) -> &Vec<String> {
-        self.methods.as_ref().unwrap()
-    }
-
-    pub fn check_session(&self) -> bool {
-        self.session.unwrap()
-    }
+    pub fn check_session(&self) -> bool { self.session.unwrap() }
 }
 
 impl Router {
@@ -49,8 +49,6 @@ impl Router {
     pub fn get_session(&self, path: &str) -> bool {
         for route in self.routes() {
             if let Some(path_route) = &route.path {
-             
-
                 if path_route == path {
                     return route.check_session();
                 }
@@ -68,8 +66,8 @@ impl Router {
     //                 for key in pages.keys() {
     //                     match key.parse::<u16>() {
     //                         Ok(code) if code < 400 || code > 599 => {
-    //                             return Err("No error pages configured".to_string())
-    //                         }
+    //                             return Err("No error pages
+    // configured".to_string())                         }
     //                         Ok(_) => {}
     //                         Err(_) => {}
     //                     }
@@ -112,16 +110,14 @@ impl Router {
             Resource::Path(s) => {
                 let path = if s == "/" {
                     "/"
-                } else {
+                }
+                else {
                     let route: Vec<&str> = s.split('/').collect();
                     match route.get(1) {
-                        Some(&"") | None => "/", 
-                        Some(p) => p,            
+                        Some(&"") | None => "/",
+                        Some(p) => p,
                     }
                 };
-                println!("<=================================>");
-                println!("<=====Path : {}=====>", path);
-                println!("<=================================>");
 
                 if !self.check_session(path, &request) || path == "auth" {
                     if let Some(auth_page) = self.redirect(path) {
@@ -135,8 +131,6 @@ impl Router {
                 };
 
                 match path {
-                    "api" => Api::handle(&request),
-                    // "cgi" => Cgi::handle(&request),
                     "upload" => match request.method {
                         Method::GET => Upload::serve_form(),
                         Method::POST => Upload::handle(&request),
@@ -146,13 +140,19 @@ impl Router {
                 }
             }
         }
-        .unwrap_or_else(|e| e.into())
+        .unwrap_or_else(
+            |e| match self.get_error_page(e.status_code) {
+                Some(page) => Response::err(page, None),
+                None => Response::from(e),
+            },
+        )
     }
 
     pub fn redirect(&self, path: &str) -> Option<String> {
         let reforme_path = if path.starts_with('/') {
             path.to_string()
-        } else {
+        }
+        else {
             format!("/{}", path)
         };
 
@@ -161,7 +161,8 @@ impl Router {
                 if let Some(route_path) = &route.path {
                     let reforme_route_path = if route_path.starts_with('/') {
                         route_path.to_string()
-                    } else {
+                    }
+                    else {
                         format!("/{}", route_path)
                     };
 
@@ -181,7 +182,5 @@ impl Router {
         None
     }
 
-    fn routes(&self) -> &Vec<Route> {
-        self.routes.as_ref().unwrap()
-    }
+    fn routes(&self) -> &Vec<Route> { self.routes.as_ref().unwrap() }
 }

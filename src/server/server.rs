@@ -3,7 +3,10 @@ use {
         Router,
         Server,
     },
-    crate::utils::AppResult,
+    crate::{
+        debug,
+        utils::AppResult,
+    },
     std::{
         net::{
             SocketAddr,
@@ -46,7 +49,7 @@ impl Server {
 
         for port in self.ports() {
             let address = SocketAddr::from_str(&format!("{host}:{port}"))?;
-            listeners.push(TcpListener::bind(address)?);
+            listeners.push(TcpListener::bind(debug!(address))?);
         }
 
         Ok(listeners)

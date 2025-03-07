@@ -1,21 +1,35 @@
 use {
-    super::{Handler, Upload},
+    super::{
+        Handler,
+        Upload,
+    },
     crate::{
         debug,
-        message::{Method, Request, Resource, Response},
+        message::{
+            Method,
+            Request,
+            Resource,
+            Response,
+        },
         server::Middleware,
         utils::{
-            AppErr, HttpErr, HttpResult, BOUNDARY_REGEX, CONTENT_DISPOSITION_REGEX,
-            CONTENT_TYPE_REGEX, TEMPLATES,
+            AppErr,
+            HttpErr,
+            HttpResult,
+            BOUNDARY_REGEX,
+            CONTENT_DISPOSITION_REGEX,
+            TEMPLATES,
         },
     },
     std::{
         collections::HashMap,
         env,
-        fs::{self, File},
+        fs::{
+            self,
+            File,
+        },
         io::Write,
         path::Path,
-        slice::Windows,
     },
     tera::Context,
 };
@@ -26,18 +40,26 @@ impl Handler for Upload {
         Middleware::check(req)
             .logger()?
             .method(Method::POST)?;
-    
+
         let Resource::Path(_) = &req.resource;
-    
+
         // Vérification améliorée du type de contenu multipart/form-data
-        match req.headers.get("Content-Type") {
-            Some(content_type) if content_type.as_bytes().windows(b"multipart/form-data".len()).any(|w| w == b"multipart/form-data") => {
+        match req
+            .headers
+            .get("Content-Type")
+        {
+            Some(content_type)
+                if content_type
+                    .as_bytes()
+                    .windows(b"multipart/form-data".len())
+                    .any(|w| w == b"multipart/form-data") =>
+            {
                 println!("Detected multipart/form-data upload");
                 Self::process_multipart_upload(req)
             }
             _ => Err(debug!(HttpErr::from(400))), // Erreur si ce n'est pas du multipart
         }
-    }    
+    }
 }
 
 impl Upload {
@@ -99,32 +121,28 @@ impl Upload {
 
         let boundary_bytes = boundary.as_bytes();
         let parts = split_by_boundary(&req.body, boundary_bytes);
-        
+
         println!("Total parts found: {}", parts.len());
-        
 
         println!("Total parts found: {}", parts.len());
 
         let mut upload_results = Vec::new();
         let separator = b"\r\n\r\n";
 
-        for (index, part) in parts
+        for (_, part) in parts
             .iter()
             .enumerate()
             .skip(1)
         {
             if part.starts_with(b"--") || part.is_empty() {
-                println!("Skipping boundary or empty part \n{:?}",String::from_utf8_lossy(&part));
+                println!(
+                    "Skipping boundary or empty part \n{:?}",
+                    String::from_utf8_lossy(&part)
+                );
                 continue;
             }
-            //println!("<=====part : {:?}",String::from_utf8_lossy(&part));
-            let part_str = match String::from_utf8_lossy(&part) {
-                str => str,
-                _ => {
-                    println!("Invalid UTF-8 in part, skipping.");
-                    continue;
-                }
-            };
+            // println!("<=====part : {:?}",String::from_utf8_lossy(&part));
+            let part_str = String::from_utf8_lossy(&part);
 
             match CONTENT_DISPOSITION_REGEX.captures(&part_str.to_string()) {
                 Some(caps) => {
@@ -166,7 +184,8 @@ impl Upload {
                                 }
                             }
                         }
-                    } else {
+                    }
+                    else {
                         if let Some(index) = part
                             .windows(separator.len())
                             .position(|w| w == separator)
@@ -200,7 +219,7 @@ impl Upload {
         ctx.insert("title", "Upload Complete");
         ctx.insert("results", &upload_results);
 
-        let content = TEMPLATES
+        let page = TEMPLATES
             .render("upload_success.html", &ctx)
             .unwrap_or_else(|_| {
                 let results_html = upload_results.join("<br>");
@@ -218,14 +237,17 @@ impl Upload {
             "text/html".to_string(),
         );
 
-        Ok(Response::ok(Some(headers), Some(content)))
+        Ok(Response::ok(
+            Some(headers),
+            page.as_bytes().to_vec(),
+        ))
     }
 
     // Serve the upload form
     pub fn serve_form() -> HttpResult<Response> {
         let ctx = Context::new();
 
-        let content = TEMPLATES
+        let page = TEMPLATES
             .render("upload.html", &ctx)
             .unwrap_or_else(|_| {
                 String::from(
@@ -246,7 +268,10 @@ impl Upload {
             "text/html".to_string(),
         );
 
-        Ok(Response::ok(Some(headers), Some(content)))
+        Ok(Response::ok(
+            Some(headers),
+            page.as_bytes().to_vec(),
+        ))
     }
 }
 
@@ -254,10 +279,14 @@ fn split_by_boundary<'a>(body: &'a [u8], boundary: &'a [u8]) -> Vec<&'a [u8]> {
     let mut parts = Vec::new();
     let mut start = 0;
 
-    for (i, window) in body.windows(boundary.len()).enumerate() {
+    for (i, window) in body
+        .windows(boundary.len())
+        .enumerate()
+    {
         if window == boundary {
             parts.push(&body[start..i]); // Ajouter la partie avant le boundary
-            start = i + boundary.len();  // Déplacer le début après le boundary
+            start = i + boundary.len(); // Déplacer le début après le
+                                        // boundary
         }
     }
 

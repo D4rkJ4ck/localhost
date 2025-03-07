@@ -1,12 +1,36 @@
 use {
-    super::{FileSystem, Handler, Http},
+    super::{
+        FileSystem,
+        Handler,
+        Http,
+    },
     crate::{
         debug,
-        message::{Headers, Method, Request, Resource, Response},
-        server::{handler::Cgi, Middleware, SessionStore},
-        utils::{get_session_id, AppErr, HttpErr, HttpResult, HTTP, TEMPLATES},
+        message::{
+            Headers,
+            Method,
+            Request,
+            Resource,
+            Response,
+        },
+        server::{
+            handler::Cgi,
+            Middleware,
+            SessionStore,
+        },
+        utils::{
+            get_session_id,
+            AppErr,
+            HttpErr,
+            HttpResult,
+            HTTP,
+            TEMPLATES,
+        },
     },
-    std::{fmt::format, fs, path::Path},
+    std::{
+        fs,
+        path::Path,
+    },
     tera::Context,
 };
 
@@ -50,7 +74,7 @@ impl Http {
             .render(&tmpl, &ctx)
             .map_err(|e| AppErr::from(debug!(e)))?;
 
-        Ok(Response::ok(None, Some(page)))
+        Ok(Response::ok(None, page.as_bytes().to_vec()))
     }
 
     fn serve_static(path: &str) -> HttpResult<Response> {
@@ -91,14 +115,14 @@ impl Http {
             let _ = HttpErr::from(404);
         }
         // Charger le contenu du fichier
-        let content = fs::read_to_string(&final_path)?;
+        let content = fs::read(&final_path)?;
 
         // Retourner la réponse avec les en-têtes et le contenu
         if cgi {
             match Cgi::interprete_python(&final_path) {
                 Ok(res) => {
                     // Traitement en cas de succès avec la sortie du script Python
-                    Ok(Response::ok(Some(headers), Some(res)))
+                    Ok(Response::ok(Some(headers), res))
                     // Utilisez res comme nécessaire
                 }
                 Err(err) => {
@@ -107,10 +131,12 @@ impl Http {
                     return Err(debug!(HttpErr::from(500)));
                 }
             }
-        } else {
-            Ok(Response::ok(Some(headers), Some(content)))
+        }
+        else {
+            Ok(Response::ok(Some(headers), content))
         }
     }
+
     pub fn has_valid_session(&mut self, req: &Request) -> bool {
         if let Some(cookie) = req.headers.get("Cookie") {
             if let Some(session_id) = get_session_id(cookie) {
@@ -151,6 +177,9 @@ impl Http {
             .render(&path, &ctx)
             .map_err(|e| AppErr::from(debug!(e)))?;
 
-        Ok(Response::ok(Some(headers), Some(page)))
+        Ok(Response::ok(
+            Some(headers),
+            page.as_bytes().to_vec(),
+        ))
     }
 }

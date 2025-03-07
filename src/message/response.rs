@@ -1,6 +1,13 @@
 use {
-    super::{Headers, Response},
-    crate::utils::{AppErr, HttpErr, TEMPLATES},
+    super::{
+        Headers,
+        Response,
+    },
+    crate::utils::{
+        AppErr,
+        HttpErr,
+        TEMPLATES,
+    },
     std::collections::HashMap,
     tera::Context,
 };
@@ -11,28 +18,29 @@ impl Default for Response {
     fn default() -> Self {
         Self {
             status_code: 200,
-            status_txt: String::from("OK"),
-            headers: None,
-            body: None,
+            status_txt:  String::from("OK"),
+            headers:     None,
+            body:        vec![],
         }
     }
 }
 
 /// Converts the `Response into a `String` when
 /// sending it.
-impl From<Response> for String
-where
-    Response: Sized,
-{
-    fn from(res: Response) -> String {
-        format!(
-            "HTTP/1.1 {} {}\r\n{}Content-Length: {}\r\n\r\n{}",
+impl From<Response> for Vec<u8> {
+    fn from(res: Response) -> Vec<u8> {
+        let mut bytes = format!(
+            "HTTP/1.1 {} {}\r\n{}Content-Length: {}\r\n\r\n",
             &res.status_code,
             &res.status_txt,
             &res.headers(),
-            &res.body().len(),
-            &res.body()
+            &res.body.len(),
         )
+        .as_bytes()
+        .to_vec();
+
+        bytes.extend(res.body);
+        bytes
     }
 }
 
@@ -54,18 +62,18 @@ impl From<HttpErr> for Response {
 
         Self {
             status_code: err.status_code,
-            status_txt: err.message,
-            headers: Some(HashMap::from([(
+            status_txt:  err.message,
+            headers:     Some(HashMap::from([(
                 "Content-Type".to_string(),
                 "text/html".to_string(),
             )])),
-            body: Some(page),
+            body:        page.as_bytes().to_vec(),
         }
     }
 }
 
 impl Response {
-    pub fn ok(headers: Option<Headers>, body: Option<String>) -> Self {
+    pub fn ok(headers: Option<Headers>, body: Vec<u8>) -> Self {
         let mut response = Response::default();
 
         response.set_headers(headers);
@@ -87,18 +95,10 @@ impl Response {
         let mut response = Response::default();
         response.status_code = http_err.status_code;
         response.status_txt = http_err.message;
-        response.body = Some(page);
+        response.body = page.as_bytes().to_vec();
         response.set_headers(headers);
 
         response
-    }
-
-    pub fn set_status_code(&mut self, status_code: u16) {
-        self.status_code = status_code;
-    }
-
-    pub fn set_status_txt(&mut self, status_txt: String) {
-        self.status_txt = status_txt;
     }
 
     pub fn set_headers(&mut self, headers: Option<Headers>) {
@@ -127,13 +127,6 @@ impl Response {
                 header_string
             }
             None => "".into(),
-        }
-    }
-
-    pub fn body(&self) -> &str {
-        match &self.body {
-            Some(b) => b.as_str(),
-            None => "",
         }
     }
 }

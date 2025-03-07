@@ -1,6 +1,5 @@
 use {
     crate::utils::AppResult,
-    serde::Serialize,
     std::{
         fs::{
             self,
