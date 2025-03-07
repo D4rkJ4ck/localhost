@@ -1,12 +1,6 @@
 use {
-    super::{
-        Headers,
-        Response,
-    },
-    crate::utils::{
-        HttpErr,
-        TEMPLATES,
-    },
+    super::{Headers, Response},
+    crate::utils::{AppErr, HttpErr, TEMPLATES},
     std::collections::HashMap,
     tera::Context,
 };
@@ -17,9 +11,9 @@ impl Default for Response {
     fn default() -> Self {
         Self {
             status_code: 200,
-            status_txt:  String::from("OK"),
-            headers:     None,
-            body:        None,
+            status_txt: String::from("OK"),
+            headers: None,
+            body: None,
         }
     }
 }
@@ -60,21 +54,55 @@ impl From<HttpErr> for Response {
 
         Self {
             status_code: err.status_code,
-            status_txt:  err.message,
-            headers:     Some(HashMap::from([(
+            status_txt: err.message,
+            headers: Some(HashMap::from([(
                 "Content-Type".to_string(),
                 "text/html".to_string(),
             )])),
-            body:        Some(page),
+            body: Some(page),
         }
     }
 }
 
 impl Response {
-    pub fn ok(headers: Option<Headers>, body: Option<String>) -> Response {
+    pub fn ok(headers: Option<Headers>, body: Option<String>) -> Self {
         let mut response = Response::default();
 
-        response.headers = match &headers {
+        response.set_headers(headers);
+        response.status_txt = "OK".to_string();
+        response.body = body;
+
+        response
+    }
+
+    pub fn err(err_page: &str, headers: Option<Headers>) -> Self {
+        let ctx = Context::new();
+        let http_err = HttpErr::from(err_page.to_string());
+
+        let page = match TEMPLATES.render(err_page, &ctx) {
+            Ok(p) => p,
+            Err(e) => return Self::from(HttpErr::from(AppErr::from(e))),
+        };
+
+        let mut response = Response::default();
+        response.status_code = http_err.status_code;
+        response.status_txt = http_err.message;
+        response.body = Some(page);
+        response.set_headers(headers);
+
+        response
+    }
+
+    pub fn set_status_code(&mut self, status_code: u16) {
+        self.status_code = status_code;
+    }
+
+    pub fn set_status_txt(&mut self, status_txt: String) {
+        self.status_txt = status_txt;
+    }
+
+    pub fn set_headers(&mut self, headers: Option<Headers>) {
+        self.headers = match &headers {
             Some(_h) => headers,
             None => {
                 let mut h = HashMap::new();
@@ -85,15 +113,7 @@ impl Response {
                 Some(h)
             }
         };
-        response.status_txt = "OK".to_string();
-        response.body = body;
-
-        response
     }
-
-    pub fn set_status_code(&mut self, status_code: u16) { self.status_code = status_code; }
-
-    pub fn set_status_txt(&mut self, status_txt: String) { self.status_txt = status_txt; }
 
     pub fn headers(&self) -> String {
         match &self.headers {

@@ -1,27 +1,15 @@
 use {
     super::{
-        handler::{
-            Api,
-            Cgi,
-            Handler,
-            Http,
-            Upload,
-        },
-        Route,
-        Router,
+        handler::{Api, Cgi, Handler, Http, Upload},
+        Route, Router,
     },
     crate::{
-        message::{
-            Method,
-            Request,
-            Resource,
-            Response,
-        },
-        utils::{
-            HttpErr,
-            HTTP,
-        },
+        debug,
+        message::{Method, Request, Resource, Response},
+        utils::{HttpErr, HTTP},
     },
+    libc::DS,
+    std::collections::HashMap,
 };
 
 impl Route {
@@ -29,11 +17,17 @@ impl Route {
         self.path.is_some() && self.methods.is_some() && self.session.is_some()
     }
 
-    pub fn path(&self) -> &str { self.path.as_ref().unwrap() }
+    pub fn path(&self) -> &str {
+        self.path.as_ref().unwrap()
+    }
 
-    pub fn allowed_methods(&self) -> &Vec<String> { self.methods.as_ref().unwrap() }
+    pub fn allowed_methods(&self) -> &Vec<String> {
+        self.methods.as_ref().unwrap()
+    }
 
-    pub fn check_session(&self) -> bool { self.session.unwrap() }
+    pub fn check_session(&self) -> bool {
+        self.session.unwrap()
+    }
 }
 
 impl Router {
@@ -55,12 +49,43 @@ impl Router {
     pub fn get_session(&self, path: &str) -> bool {
         for route in self.routes() {
             if let Some(path_route) = &route.path {
+             
+
                 if path_route == path {
                     return route.check_session();
                 }
             }
         }
         false
+    }
+
+    // pub fn error_pages(&self) -> Result<HashMap<String, String>, String> {
+    //     match &self.error_pages {
+    //         Some(pages) => {
+    //             if pages.is_empty() {
+    //                 Err("Error pages HashMap is empty".to_string())
+    //             } else {
+    //                 for key in pages.keys() {
+    //                     match key.parse::<u16>() {
+    //                         Ok(code) if code < 400 || code > 599 => {
+    //                             return Err("No error pages configured".to_string())
+    //                         }
+    //                         Ok(_) => {}
+    //                         Err(_) => {}
+    //                     }
+    //                 }
+    //                 Ok(pages.clone())
+    //             }
+    //         }
+    //         None => Err("No error pages configured".to_string()),
+    //     }
+    // }
+
+    pub fn get_error_page(&self, error_code: u16) -> Option<&String> {
+        match &self.error_pages {
+            Some(pages) => pages.get(&error_code.to_string()),
+            None => None,
+        }
     }
 
     fn check_session(&self, path: &str, req: &Request) -> bool {
@@ -85,21 +110,27 @@ impl Router {
     pub(crate) fn direct(&self, request: Request) -> Response {
         match &request.resource {
             Resource::Path(s) => {
-                let route: Vec<&str> = s.split("/").collect();
-                let path = if let Some(p) = route.iter().next_back() {
-                    p
-                }
-                else {
+                let path = if s == "/" {
                     "/"
+                } else {
+                    let route: Vec<&str> = s.split('/').collect();
+                    match route.get(1) {
+                        Some(&"") | None => "/", 
+                        Some(p) => p,            
+                    }
                 };
-                // let path = if route[1].is_empty() { "/" } else { route[1] };
                 println!("<=================================>");
                 println!("<=====Path : {}=====>", path);
                 println!("<=================================>");
 
                 if !self.check_session(path, &request) || path == "auth" {
                     if let Some(auth_page) = self.redirect(path) {
-                        return Http::serve_auth(&auth_page).unwrap_or_else(|e| e.into());
+                        return Http::serve_auth(&auth_page).unwrap_or_else(|e| {
+                            match self.get_error_page(e.status_code) {
+                                Some(page) => Response::err(page, None),
+                                None => Response::from(e),
+                            }
+                        });
                     };
                 };
 
@@ -121,8 +152,7 @@ impl Router {
     pub fn redirect(&self, path: &str) -> Option<String> {
         let reforme_path = if path.starts_with('/') {
             path.to_string()
-        }
-        else {
+        } else {
             format!("/{}", path)
         };
 
@@ -131,8 +161,7 @@ impl Router {
                 if let Some(route_path) = &route.path {
                     let reforme_route_path = if route_path.starts_with('/') {
                         route_path.to_string()
-                    }
-                    else {
+                    } else {
                         format!("/{}", route_path)
                     };
 
@@ -152,5 +181,7 @@ impl Router {
         None
     }
 
-    fn routes(&self) -> &Vec<Route> { self.routes.as_ref().unwrap() }
+    fn routes(&self) -> &Vec<Route> {
+        self.routes.as_ref().unwrap()
+    }
 }
