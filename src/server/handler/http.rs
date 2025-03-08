@@ -61,7 +61,6 @@ impl Http {
                dbg!(e);
             }
         }
-    
         let page = TEMPLATES
             .render(&tmpl, &ctx)
             .map_err(|e| AppErr::from(debug!(e)))?;

@@ -76,11 +76,13 @@ impl Router {
     }
 
     fn check_session(&self, path: &str, req: &Request) -> bool {
-        if !self.get_session(path) {
+       let reformat_path = Self::reformat_path(path);
+        if !self.get_session(&reformat_path) {
+            dbg!(path);
             println!("Path doesn't require session");
             return true;
         }
-
+        
         match HTTP.write() {
             Ok(mut http) => {
                 let has_session = http.has_valid_session(req);
@@ -106,8 +108,7 @@ impl Router {
                         Some(p) => p,
                     }
                 };
-
-                if !self.check_session(path, &request) || path == "auth" {
+                if !self.check_session(path, &request) {
                     if let Some(auth_page) = self.redirect(path) {
                         return Http::serve_auth(&auth_page).unwrap_or_else(|e| {
                             match self.get_error_page(e.status_code) {
@@ -115,7 +116,12 @@ impl Router {
                                 None => Response::from(e),
                             }
                         });
-                    };
+                    } else {
+                        return match self.get_error_page(404) {
+                            Some(page) => Response::err(page, None),
+                            None => Response::from(HttpErr::from(404)),
+                        };
+                    }
                 };
 
                 match path {
@@ -125,6 +131,7 @@ impl Router {
                         Method::DELETE => Delete::delete(&request),
                         _ => Err(HttpErr::from(405)),
                     },
+                    
                     _ => Http::handle(&request, server),
                 }
             }
@@ -136,20 +143,20 @@ impl Router {
             },
         )
     }
-    
+
     pub fn get_default_file(&self, path: &str) -> Option<String> {
-           if let Some(routes) = &self.routes {
-               for route in routes {
-                   if let Some(route_path) = &route.path {
-                       if route_path == path {
-                           return route.default_file.clone();
-                       }
-                   }
-               }
-           }
-           None
-       }
-       
+        if let Some(routes) = &self.routes {
+            for route in routes {
+                if let Some(route_path) = &route.path {
+                    if route_path == path {
+                        return route.default_file.clone();
+                    }
+                }
+            }
+        }
+        None
+    }
+
     pub fn is_configured_path(&self, path: &str) -> bool {
         if let Some(routes) = &self.routes {
             for route in routes {
@@ -164,35 +171,40 @@ impl Router {
     }
 
     pub fn redirect(&self, path: &str) -> Option<String> {
-        let reforme_path = if path.starts_with('/') {
+        let reforme_path = Self::reformat_path(path);
+        self.routes
+            .as_ref()
+            .and_then(|routes| {
+                routes
+                    .iter()
+                    .find_map(|route| {
+                        route
+                            .path
+                            .as_ref()
+                            .and_then(|route_path| {
+                                if Self::reformat_path(route_path) == reforme_path {
+                                    route
+                                        .redirect
+                                        .as_ref()
+                                        .and_then(|redirects| {
+                                            redirects
+                                                .get(&reforme_path)
+                                                .cloned()
+                                        })
+                                } else {
+                                    None
+                                }
+                            })
+                    })
+            })
+    }
+
+    fn reformat_path(path: &str) -> String {
+        if path.starts_with('/') {
             path.to_string()
         } else {
             format!("/{}", path)
-        };
-
-        if let Some(routes) = &self.routes {
-            for route in routes {
-                if let Some(route_path) = &route.path {
-                    let reforme_route_path = if route_path.starts_with('/') {
-                        route_path.to_string()
-                    } else {
-                        format!("/{}", route_path)
-                    };
-
-                    if reforme_route_path == reforme_path {
-                        if let Some(redirects) = &route.redirect {
-                            return redirects
-                                .get("/auth")
-                                .cloned();
-                        }
-                        if let Some(default_file) = &route.default_file {
-                            return Some(default_file.clone());
-                        }
-                    }
-                }
-            }
         }
-        None
     }
 
     fn routes(&self) -> &Vec<Route> {

@@ -16,7 +16,7 @@ interpreters = { ".py" = "python3" }
 path = "/"
 methods = ["GET", "POST"]
 session = true
-redirect = { "/auth" = "auth.html" }
+redirect = { "/" = "auth.html" }
 
 [[servers.router.routes]]
 path = "/auth"
@@ -28,7 +28,7 @@ session = false
 path = "/ftk"
 methods = ["GET"]
 default_file = "ftk.html"
-session = false
+session = true
 
 [[servers.router.routes]]
 path = "/upload"
@@ -50,7 +50,7 @@ path = "/"
 methods = ["GET"]
 default_file = "index.html"
 session = true
-redirect = { auth = "auth.html" }
+redirect = { "/" = "auth.html" }
 
 [[servers.router.routes]]
 path = "/auth"
