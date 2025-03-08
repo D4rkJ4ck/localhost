@@ -25,7 +25,7 @@ macro_rules! debug {
     ($val:expr) => {{
         let now = chrono::Local::now();
         eprintln!(
-            "{} - [{}:{}] - {:?}\n",
+            "{} - [{}:{}] - {:#?}\n",
             now.format("%Y|%m|%d - %H:%M:%S"),
             file!(),
             line!(),

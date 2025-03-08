@@ -5,7 +5,11 @@ use {
     },
     crate::{
         debug,
-        message::Request,
+        message::{
+            Request,
+            Response,
+        },
+        utils::HttpErr,
     },
     std::{
         io::{
@@ -53,8 +57,8 @@ impl Multiplexer {
                 #[cfg(target_os = "windows")]
                 let event_fd = event.fd as RawFd;
 
-                match self.find_listener(debug!(event_fd)) {
-                    Some((listener, server_idx)) => {
+                match self.find_listener(event_fd) {
+                    Some(listener) => {
                         let (stream, _addr) = match listener.accept() {
                             Ok((stream, addr)) => (stream, addr),
                             Err(e) => {
@@ -80,7 +84,7 @@ impl Multiplexer {
                             continue;
                         };
 
-                        let client = Client::new(stream, *server_idx);
+                        let client = Client::new(stream);
                         self.streams
                             .insert(stream_fd, client);
                     }
@@ -90,84 +94,94 @@ impl Multiplexer {
                             continue;
                         }
 
-                        let client = match self
+                        if let Some(client) = self
                             .streams
                             .get_mut(&event_fd)
                         {
-                            Some(client) => client,
-                            None => continue,
-                        };
-                        if loop {
-                            let mut buf = [0u8; 16384];
-                            match client.stream.read(&mut buf) {
-                                Ok(0) => break true,
-                                Ok(bytes) => client
-                                    .req_buf
-                                    .extend_from_slice(&buf[..bytes]),
-                                Err(e) if e.kind() == ErrorKind::WouldBlock => break false,
-                                Err(e) => {
-                                    debug!(e);
-                                    break true;
+                            loop {
+                                let mut buf = [0u8; 16384];
+                                match client.stream.read(&mut buf) {
+                                    Ok(0) => {
+                                        break;
+                                    }
+                                    Ok(bytes) => {
+                                        client
+                                            .req_buf
+                                            .extend_from_slice(&buf[..bytes]);
+                                        if let Some(content_length) = client.content_len {
+                                            if client.req_buf.len() >= content_length {
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    Err(e) if e.kind() == ErrorKind::WouldBlock => break,
+                                    Err(e) => {
+                                        debug!(e);
+                                        break;
+                                    }
                                 }
                             }
-                        } {
-                            if let Err(e) = self.remove(event_fd) {
-                                debug!(e);
-                            }
-                            continue;
-                        }
 
-                        let req_str = String::from_utf8_lossy(&client.req_buf).to_string();
+                            let req_str = String::from_utf8_lossy(&client.req_buf).to_string();
 
-                        match req_str
-                            .lines()
-                            .find(|line| line.contains("Content-Length"))
-                        {
-                            Some(line) => {
-                                if client.content.is_none() {
-                                    client.set_content_len(
-                                        line.split(":")
-                                            .nth(1)
-                                            .unwrap_or("0")
-                                            .trim()
-                                            .parse()
-                                            .unwrap_or(0),
-                                    )
+                            match req_str
+                                .lines()
+                                .find(|line| line.contains("Content-Length"))
+                            {
+                                Some(line) => {
+                                    if client.content_len.is_none() {
+                                        client.set_content_len(
+                                            line.split(":")
+                                                .nth(1)
+                                                .unwrap_or("0")
+                                                .trim()
+                                                .parse()
+                                                .unwrap_or(0),
+                                        )
+                                    }
                                 }
-                            }
-                            None => {}
-                        };
-                        println!(
-                            "{}<======> {}",
-                            client.req_buf.len(),
-                            client.content.unwrap_or(0)
-                        );
-                        if client.content.is_some()
-                            && client.req_buf.len() < client.content.unwrap()
-                        {
-                            // self.streams
-                            //     .insert(event_fd, client);
-                            continue;
-                        }
+                                None => {}
+                            };
 
-                        let request: Request = client.req_buf.clone().into();
-                        let server = &self.servers[client.server_idx];
-                        let response: Vec<u8> = server
-                            .router()
-                            .direct(request, &server)
+                            if client.content_len.is_some()
+                                && client.req_buf.len() < client.content_len.unwrap()
+                            {
+                                continue;
+                            }
+
+                            let request: Request = client.req_buf.clone().into();
+                            client.req_buf = vec![];
+
+                            let response: Vec<u8> = match Self::find_server(
+                                &self.servers,
+                                request
+                                    .host()
+                                    .unwrap_or_default(),
+                            ) {
+                                Some(server) => server
+                                    .direct(debug!(&request))
+                                    .into(),
+                                None => Response::from(HttpErr::from(400)),
+                            }
                             .into();
 
-                        if let Err(e) = client.stream.write(&response) {
-                            debug!(e);
                             if let Err(e) = client
                                 .stream
-                                .shutdown(Shutdown::Both)
+                                .write(response.as_slice())
                             {
                                 debug!(e);
+                                if let Err(e) = client
+                                    .stream
+                                    .shutdown(Shutdown::Both)
+                                {
+                                    debug!(e);
+                                };
+                                self.streams.remove(&event_fd);
+                                if let Err(e) = self.remove(event_fd) {
+                                    debug!(e);
+                                };
                             };
-                        };
-
-                        client.req_buf = vec![];
+                        }
                     }
                 }
             }

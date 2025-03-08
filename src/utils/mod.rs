@@ -20,6 +20,7 @@ pub(super) use {
         get_session_id,
         process_header_line,
         process_req_line,
+        find_bytes
     },
     globals::{
         BOUNDARY_REGEX,

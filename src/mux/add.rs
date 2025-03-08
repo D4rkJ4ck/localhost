@@ -12,6 +12,7 @@ use windows::Win32::System::IO::{
 };
 use {
     crate::{
+        debug,
         mux::Multiplexer,
         syscall,
         utils::AppResult,
@@ -50,6 +51,9 @@ impl Multiplexer {
                 fd,
                 &mut event
             )
+            .inspect_err(|e| {
+                debug!(e);
+            })
         }
         #[cfg(target_os = "macos")]
         {
@@ -71,6 +75,9 @@ impl Multiplexer {
                 0,
                 null(),
             )
+            .inspect_err(|e| {
+                debug!(e);
+            })
         }
         #[cfg(target_os = "windows")]
         {
@@ -81,6 +88,9 @@ impl Multiplexer {
                 0,
                 0
             )
+            .inspect_err(|e| {
+                debug!(e);
+            })
         }
     }
 }

@@ -1,5 +1,5 @@
 use {
-    super::Cgi,
+    super::diouguefi::Cgi,
     crate::utils::{
         AppErr,
         AppResult,
@@ -15,8 +15,6 @@ use {
 };
 
 impl Cgi {
-    pub fn has_valid_config(&self) -> bool { self.interpreters.is_some() }
-
     pub fn interprete_python(path: &str) -> AppResult<Vec<u8>> {
         println!("Chemin reçu: {}", path);
 

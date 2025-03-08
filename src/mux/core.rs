@@ -2,6 +2,7 @@ use {
     super::Multiplexer,
     crate::{
         loader::Config,
+        server::Server,
         syscall,
         utils::{
             AppErr,
@@ -61,27 +62,28 @@ impl Multiplexer {
     /// Adds a new file descriptor for each
     /// listener.
     pub fn register_listeners(&mut self) -> AppResult<()> {
-        for (idx, server) in self
-            .servers
-            .iter()
-            .enumerate()
-        {
+        for server in &self.servers {
             let listeners = server.listeners()?;
             for listener in listeners {
                 let fd = listener.as_raw_fd(); //----                        ---> Extracts the raw file descriptor.
                 listener.set_nonblocking(true)?; //----                  ---> Moves each socket into nonblocking mode.
                 self.add(fd)?;
-                self.listeners
-                    .push((listener, idx));
+                self.listeners.push(listener);
             }
         }
 
         Ok(())
     }
 
-    pub fn find_listener(&self, fd: RawFd) -> Option<&(TcpListener, usize)> {
+    pub fn find_listener(&self, fd: RawFd) -> Option<&TcpListener> {
         self.listeners
             .iter()
-            .find(|(listener, _)| listener.as_raw_fd() == fd)
+            .find(|listener| listener.as_raw_fd() == fd)
+    }
+
+    pub fn find_server<'a>(servers: &'a Vec<Server>, host: &'a str) -> Option<&'a Server> {
+        servers
+            .iter()
+            .find(|server| host.contains(server.host()))
     }
 }

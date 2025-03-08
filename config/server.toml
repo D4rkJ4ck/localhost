@@ -1,59 +1,55 @@
 [[servers]]
-dns = "localhost"
-host = "0.0.0.0"
-ports = [8080, 4000]
-root = "$CARGO_MANIFEST_DIR/public"
+host = "localhost"
+ip = "127.0.0.1"
+ports = [8080]
+root = "/"
+error_pages = { 400 = "400.html", 403 = "403.html", 404 = "404.html", 405 = "405.html", 413 = "413.html" }
 uploads = 10485760
 listing = true
 
-[servers.router]
-error_pages = { 400 = "400.html", 403 = "403.html", 404 = "404.html", 405 = "405.html" }
-
-[servers.router.cgi]
-interpreters = { ".py" = "python3" }
-
-[[servers.router.routes]]
+[[servers.routes]]
 path = "/"
 methods = ["GET", "POST"]
-session = true
+default_file = "index.html"
+need_session = true
 redirect = { "/" = "auth.html" }
 
-[[servers.router.routes]]
+[[servers.routes]]
 path = "/auth"
 methods = ["GET"]
 default_file = "auth.html"
-session = false
+need_session = false
 
-[[servers.router.routes]]
+[[servers.routes]]
 path = "/ftk"
 methods = ["GET"]
 default_file = "ftk.html"
-session = true
+need_session = false
 
-[[servers.router.routes]]
+[[servers.routes]]
 path = "/upload"
 methods = ["GET", "POST", "DELETE"]
-session = false
+default_file = "upload.html"
+need_session = false
 
 [[servers]]
-dns = "public-web-server"
-host = "0.0.0.0"
-ports = [8000]
-root = "$CARGO_MANIFEST_DIR/public"
+host = "public-web-server"
+ip = "127.0.0.1"
+ports = [8080]
+root = "/"
 uploads = 10485760
 listing = false
 
-[server.router]
 
-[[servers.router.routes]]
+[[servers.routes]]
 path = "/"
 methods = ["GET"]
 default_file = "index.html"
-session = true
+need_session = true
 redirect = { "/" = "auth.html" }
 
-[[servers.router.routes]]
+[[servers.routes]]
 path = "/auth"
 methods = ["GET"]
 default_file = "auth.html"
-session = false
+need_session = false

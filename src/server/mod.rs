@@ -1,15 +1,16 @@
-pub mod handler;
-mod middleware;
+mod cgi;
+mod delete;
+mod diouguefi;
+mod file_system;
+pub mod http;
 mod router;
-mod server;
+mod validation;
+mod getters;
 mod session;
+mod upload;
 
+pub use diouguefi::Http;
 use {
-    crate::message::Request,
-    handler::{
-        Cgi,
-        Http,
-    },
     serde::{
         Deserialize,
         Serialize,
@@ -22,20 +23,14 @@ use {
 
 #[derive(Serialize, Deserialize)]
 pub struct Server {
-    host:    Option<String>,
-    ports:   Option<Vec<usize>>,
-    root:    Option<String>,
-    uploads: Option<u64>,
-    listing: Option<bool>,
-    router:  Option<Router>,
-}
-
-#[derive(Serialize, Deserialize)]
-pub struct Router {
-    routes:      Option<Vec<Route>>,
+    host:        Option<String>,
+    ip:          Option<String>,
+    ports:       Option<Vec<usize>>,
+    root:        Option<String>,
     error_pages: Option<HashMap<String, String>>,
-    http:        Option<Http>,
-    cgi:         Option<Cgi>,
+    uploads:     Option<u64>,
+    listing:     Option<bool>,
+    routes:      Option<Vec<Route>>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -43,12 +38,8 @@ pub struct Route {
     path:         Option<String>,
     methods:      Option<Vec<String>>,
     default_file: Option<String>,
-    session:      Option<bool>,
+    need_session: Option<bool>,
     redirect:     Option<HashMap<String, String>>,
-}
-
-pub(super) struct Middleware<'a> {
-    request: &'a Request,
 }
 
 #[derive(Serialize, Deserialize)]

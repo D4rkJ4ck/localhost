@@ -1,5 +1,9 @@
 use {
-    crate::utils::AppResult,
+    crate::{
+        debug,
+        utils::AppResult,
+    },
+    serde::Serialize,
     std::{
         fs::{
             self,
@@ -10,29 +14,34 @@ use {
         time::SystemTime,
     },
 };
-#[derive(serde::Serialize)]
+#[derive(Serialize)]
 pub(super) struct FileSystem {
     items: Vec<Item>,
 }
 
-#[derive(serde::Serialize)]
+#[derive(Debug, Serialize)]
 pub(super) struct Item {
     name:        String,
     link:        String,
     size:        u64,
-    modified_at: i64, // Déjà converti en timestamp i64
+    modified_at: i64,
 }
 
 impl FileSystem {
     fn get_content<P: AsRef<Path>>(path: P) -> Result<ReadDir, io::Error> { fs::read_dir(path) }
 
-    pub(super) fn listing<P: AsRef<Path>>(path: P) -> AppResult<Vec<Item>> {
+    pub(super) fn listing<P: AsRef<Path>>(path: P, listing: bool) -> AppResult<Vec<Item>> {
         let mut items = Vec::new();
         let content = Self::get_content(path)?;
 
-        for entry in content {
+        for entry in debug!(content) {
             let entry = entry?;
             let full_path = entry.path();
+
+            // if !listing || !full_path.is_dir() {
+            //     continue;
+            // }
+
             let name = entry
                 .file_name()
                 .into_string()
@@ -58,10 +67,3 @@ impl FileSystem {
         Ok(items)
     }
 }
-
-// impl Item {
-//     fn get_name(&self) -> &str { &self.name }
-//     fn get_link(&self) -> &Link { &self.link }
-//     fn get_size(&self) -> u64 { self.size }
-//     fn get_modified(&self) -> &SystemTime { &self.modified }
-// }

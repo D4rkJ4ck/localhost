@@ -1,26 +1,37 @@
 use {
-    super::{Handler, Upload},
+    super::diouguefi::Upload,
     crate::{
         debug,
-        message::{Method, Request, Resource, Response},
-        server::Middleware,
+        message::{
+            Request,
+            Resource,
+            Response,
+        },
         utils::{
-            AppErr, HttpErr, HttpResult, BOUNDARY_REGEX, CONTENT_DISPOSITION_REGEX, TEMPLATES
+            find_bytes,
+            AppErr,
+            HttpErr,
+            HttpResult,
+            BOUNDARY_REGEX,
+            CONTENT_DISPOSITION_REGEX,
+            TEMPLATES,
         },
     },
     std::{
-        collections::HashMap, env, fs::{self, File}, io::Write, path::Path
+        collections::HashMap,
+        env,
+        fs::{
+            self,
+            File,
+        },
+        io::Write,
+        path::Path,
     },
     tera::Context,
 };
 
-impl Handler for Upload {
-    fn handle(req: &Request) -> HttpResult<Response> {
-        // Pre-validate middleware checks
-        Middleware::check(req)
-            .logger()?
-            .method(Method::POST)?;
-
+impl Upload {
+    pub fn handle(req: &Request) -> HttpResult<Response> {
         let Resource::Path(_) = &req.resource;
 
         // Vérification améliorée du type de contenu multipart/form-data
@@ -39,17 +50,12 @@ impl Handler for Upload {
             _ => Err(debug!(HttpErr::from(400))), // Erreur si ce n'est pas du multipart
         }
     }
-}
 
-impl Upload {
     fn process_multipart_upload(req: &Request) -> HttpResult<Response> {
-        Middleware::check(req).logger()?;
-
         if req.body.is_empty() {
             println!("ERROR: Upload body is empty!");
             return Err(HttpErr::from(400)); // Bad Request
         }
-      
 
         let content_type = req
             .headers
@@ -77,6 +83,7 @@ impl Upload {
             "{}/public/uploads",
             env!("CARGO_MANIFEST_DIR")
         );
+
         let upload_dir = env::var("UPLOAD_DIR").unwrap_or(default_dir);
 
         if !Path::new(&upload_dir).exists() {
@@ -132,7 +139,8 @@ impl Upload {
                                 }
                             }
                         }
-                    } else {
+                    }
+                    else {
                         if let Some(index) = part
                             .windows(separator.len())
                             .position(|w| w == separator)
@@ -188,39 +196,6 @@ impl Upload {
             page.as_bytes().to_vec(),
         ))
     }
-
-    // Serve the upload form
-    pub fn serve_form() -> HttpResult<Response> {
-        let ctx = Context::new();
-
-        let page = TEMPLATES
-            .render("upload.html", &ctx)
-            .unwrap_or_else(|_| {
-                String::from(
-                    "<html><head><title>File Upload</title></head>
-                    <body>
-                      <h1>Upload File</h1>
-                      <form action='/upload' method='post' enctype='multipart/form-data'>
-                        <input type='file' name='file' required><br>
-                        <input type='submit' value='Upload'>
-                      </form>
-                    </body></html>",
-                )
-            });
-
-        let mut headers = HashMap::new();
-        headers.insert(
-            "Content-Type".to_string(),
-            "text/html".to_string(),
-        );
-
-        Ok(Response::ok(
-            Some(headers),
-            page.as_bytes().to_vec(),
-        ))
-    }
-    
-    
 }
 
 fn split_by_boundary<'a>(body: &'a [u8], boundary: &'a [u8]) -> Vec<&'a [u8]> {
@@ -248,33 +223,39 @@ fn split_by_boundary<'a>(body: &'a [u8], boundary: &'a [u8]) -> Vec<&'a [u8]> {
 fn extract_filename(part: &[u8]) -> Option<String> {
     let need = b"filename=";
     find_bytes(part, need).map(|filename_start| {
-        let filename_end = find_bytes(&part[filename_start..], b"\r\n")
-            .map_or(part.len(), |p| filename_start + p);
+        let filename_end =
+            find_bytes(&part[filename_start..], b"\r\n").map_or(part.len(), |p| filename_start + p);
 
         // Extraire la chaîne brute
         let raw_filename = &part[filename_start + 9..filename_end];
-        
+
         // Supprimer les guillemets si présents
-        let raw_filename = if raw_filename.len() >= 2 && raw_filename[0] == b'"' && raw_filename[raw_filename.len()-1] == b'"' {
-            &raw_filename[1..raw_filename.len()-1]
-        } else {
+        let raw_filename = if raw_filename.len() >= 2
+            && raw_filename[0] == b'"'
+            && raw_filename[raw_filename.len() - 1] == b'"'
+        {
+            &raw_filename[1..raw_filename.len() - 1]
+        }
+        else {
             raw_filename
         };
-        
+
         // Essayer plusieurs décodages
         match String::from_utf8(raw_filename.to_vec()) {
-            Ok(utf8_name) => urlencoding::decode(&utf8_name).unwrap().into_owned(),
+            Ok(utf8_name) => urlencoding::decode(&utf8_name)
+                .unwrap()
+                .into_owned(),
             Err(_) => {
-                // Fallback à l'encodage ISO-8859-1 (Latin-1) souvent utilisé pour les caractères accentués
-                let latin1_name = raw_filename.iter().map(|&c| c as char).collect::<String>();
-                urlencoding::decode(&latin1_name).unwrap().into_owned()
+                // Fallback à l'encodage ISO-8859-1 (Latin-1) souvent utilisé pour les
+                // caractères accentués
+                let latin1_name = raw_filename
+                    .iter()
+                    .map(|&c| c as char)
+                    .collect::<String>();
+                urlencoding::decode(&latin1_name)
+                    .unwrap()
+                    .into_owned()
             }
         }
     })
-}
-
-
-fn find_bytes(part: &[u8], need: &[u8]) -> Option<usize> {
-    part.windows(need.len())
-        .position(|windows| windows == need)
 }

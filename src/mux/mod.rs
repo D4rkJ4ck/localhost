@@ -38,26 +38,25 @@ pub type OsEvent = OVERLAPPED;
 pub struct Multiplexer {
     file_descriptor: RawFd,
     servers:         Vec<Server>,
-    listeners:       Vec<(TcpListener, usize)>,
+    listeners:       Vec<TcpListener>,
     streams:         HashMap<RawFd, Client>,
 }
 
+#[derive(Debug)]
 pub(self) struct Client {
-    stream:     TcpStream,
-    req_buf:    Vec<u8>,
-    server_idx: usize,
-    content:    Option<usize>,
+    stream:      TcpStream,
+    req_buf:     Vec<u8>,
+    content_len: Option<usize>,
 }
 
 impl Client {
-    pub fn new(stream: TcpStream, server_idx: usize) -> Self {
+    pub fn new(stream: TcpStream) -> Self {
         Self {
             stream,
             req_buf: Vec::new(),
-            server_idx,
-            content: None,
+            content_len: None,
         }
     }
 
-    pub fn set_content_len(&mut self, len: usize) { self.content = Some(len) }
+    pub fn set_content_len(&mut self, len: usize) { self.content_len = Some(len) }
 }

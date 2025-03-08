@@ -1,113 +1,66 @@
 use {
     super::{
-        handler::{Delete, Handler, Http, Upload},
-        Route, Router, Server,
+        diouguefi::{
+            Http,
+            Upload,
+        }, Route, Server
     },
     crate::{
-        message::{Method, Request, Resource, Response},
-        utils::{HttpErr, HTTP},
+        message::{
+            Method,
+            Request,
+            Resource,
+            Response,
+        },
+        utils::HttpErr,
     },
 };
 
-impl Route {
-    pub fn has_valid_config(&self) -> bool {
-        self.path.is_some() && self.methods.is_some() && self.session.is_some()
-    }
-
-    pub fn check_session(&self) -> bool {
-        self.session.unwrap()
-    }
-}
-
-impl Router {
-    pub fn has_validate_config(&self) -> bool {
-        if let Some(cgi) = &self.cgi {
-            if !cgi.has_valid_config() {
-                return false;
-            }
-        }
-        self.routes.is_some()
-            && self
-                .routes
-                .as_ref()
-                .unwrap()
-                .iter()
-                .all(|route| route.has_valid_config())
-    }
-
-    pub fn get_session(&self, path: &str) -> bool {
-        for route in self.routes() {
-            if let Some(path_route) = &route.path {
-                if path_route == path {
-                    return route.check_session();
-                }
-            }
-        }
-        false
-    }
-
-    // pub fn error_pages(&self) -> Result<HashMap<String, String>, String> {
-    //     match &self.error_pages {
-    //         Some(pages) => {
-    //             if pages.is_empty() {
-    //                 Err("Error pages HashMap is empty".to_string())
-    //             } else {
-    //                 for key in pages.keys() {
-    //                     match key.parse::<u16>() {
-    //                         Ok(code) if code < 400 || code > 599 => {
-    //                             return Err("No error pages
-    // configured".to_string())                         }
-    //                         Ok(_) => {}
-    //                         Err(_) => {}
-    //                     }
-    //                 }
-    //                 Ok(pages.clone())
-    //             }
-    //         }
-    //         None => Err("No error pages configured".to_string()),
-    //     }
-    // }
-
+impl Server {
     pub fn get_error_page(&self, error_code: u16) -> Option<&String> {
         match &self.error_pages {
             Some(pages) => pages.get(&error_code.to_string()),
             None => None,
         }
     }
+    pub fn get_route(&self, path: &str) -> Option<&Route> {
+           if let Some(routes) = &self.routes {
+               for route in routes {
+                   if let Some(route_path) = &route.path {
+                       if route_path == path {
+                           return Some(route);
+                       }
+                   }
+               }
+           }
+           None
+       }
 
-    fn check_session(&self, path: &str, req: &Request) -> bool {
-       let reformat_path = Self::reformat_path(path);
-        if !self.get_session(&reformat_path) {
-            dbg!(path);
-            println!("Path doesn't require session");
-            return true;
-        }
-        
-        match HTTP.write() {
-            Ok(mut http) => {
-                let has_session = http.has_valid_session(req);
-                println!("Session validation result: {}", has_session);
-                has_session
-            }
-            Err(e) => {
-                println!("Failed to access HTTP: {:?}", e);
-                false
-            }
-        }
-    }
 
-    pub(crate) fn direct(&self, request: Request, server: &Server) -> Response {
+    pub(crate) fn direct(&self, request: &Request) -> Response {
         match &request.resource {
             Resource::Path(s) => {
                 let path = if s == "/" {
                     "/"
-                } else {
+                }
+                else {
                     let route: Vec<&str> = s.split('/').collect();
                     match route.get(1) {
                         Some(&"") | None => "/",
                         Some(p) => p,
                     }
                 };
+                
+                if let Some(route_p) = self.get_route(s) {
+                    if let Some(methods) = &route_p.methods {
+                        if !methods.contains(&request.method.to_string()) {
+                            return match self.get_error_page(405) {
+                                Some(page) => Response::err(page, None),
+                                None => Response::from(HttpErr::from(405)),
+                            };
+                        }
+                    }
+                }
                 if !self.check_session(path, &request) {
                     if let Some(auth_page) = self.redirect(path) {
                         return Http::serve_auth(&auth_page).unwrap_or_else(|e| {
@@ -116,7 +69,8 @@ impl Router {
                                 None => Response::from(e),
                             }
                         });
-                    } else {
+                    }
+                    else {
                         return match self.get_error_page(404) {
                             Some(page) => Response::err(page, None),
                             None => Response::from(HttpErr::from(404)),
@@ -124,15 +78,11 @@ impl Router {
                     }
                 };
 
-                match path {
-                    "upload" => match request.method {
-                        Method::GET => Upload::serve_form(),
-                        Method::POST => Upload::handle(&request),
-                        Method::DELETE => Delete::delete(&request),
-                        _ => Err(HttpErr::from(405)),
-                    },
-                    
-                    _ => Http::handle(&request, server),
+                match request.method {
+                    Method::GET => Http::handle(&request, self),
+                    Method::POST => Upload::handle(&request),
+                    Method::DELETE => self.delete(&request),
+                    _ => Err(HttpErr::from(405)),
                 }
             }
         }
@@ -144,7 +94,7 @@ impl Router {
         )
     }
 
-    pub fn get_default_file(&self, path: &str) -> Option<String> {
+    pub fn find_default_file(&self, path: &str) -> Option<String> {
         if let Some(routes) = &self.routes {
             for route in routes {
                 if let Some(route_path) = &route.path {
@@ -171,43 +121,26 @@ impl Router {
     }
 
     pub fn redirect(&self, path: &str) -> Option<String> {
-        let reforme_path = Self::reformat_path(path);
-        self.routes
-            .as_ref()
-            .and_then(|routes| {
-                routes
-                    .iter()
-                    .find_map(|route| {
-                        route
-                            .path
-                            .as_ref()
-                            .and_then(|route_path| {
-                                if Self::reformat_path(route_path) == reforme_path {
-                                    route
-                                        .redirect
-                                        .as_ref()
-                                        .and_then(|redirects| {
-                                            redirects
-                                                .get(&reforme_path)
-                                                .cloned()
-                                        })
-                                } else {
-                                    None
-                                }
-                            })
-                    })
-            })
+        if let Some(routes) = &self.routes {
+            for route in routes {
+                if let Some(route_path) = &route.path {
+                    if route_path == path {
+                        if let Some(redirects) = &route.redirect {
+                            return redirects.get(path).cloned();
+                        }
+                    }
+                }
+            }
+        }
+        None
     }
 
-    fn reformat_path(path: &str) -> String {
+    pub fn reformat_path(&self, path: &str) -> String {
         if path.starts_with('/') {
             path.to_string()
-        } else {
+        }
+        else {
             format!("/{}", path)
         }
-    }
-
-    fn routes(&self) -> &Vec<Route> {
-        self.routes.as_ref().unwrap()
     }
 }

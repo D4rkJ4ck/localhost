@@ -1,71 +1,79 @@
 use {
-    super::{FileSystem, Handler, Http},
+    super::{
+        diouguefi::Http,
+        file_system::FileSystem,
+    },
     crate::{
         debug,
-        message::{Headers, Method, Request, Resource, Response},
-        server::{handler::Cgi, Middleware, Server, SessionStore},
-        utils::{get_session_id, AppErr, HttpErr, HttpResult, HTTP, TEMPLATES},
+        message::{
+            Headers,
+            Request,
+            Resource,
+            Response,
+        },
+        server::{
+            diouguefi::Cgi,
+            Server,
+        },
+        utils::{
+            AppErr,
+            HttpErr,
+            HttpResult,
+            HTTP,
+            TEMPLATES,
+        },
     },
-    std::{fs, path::Path},
+    std::{
+        fs,
+        path::Path,
+    },
     tera::Context,
 };
 
 impl Http {
     pub fn handle(req: &Request, server: &Server) -> HttpResult<Response> {
-        Middleware::check(req)
-            .logger()?
-            .method(Method::GET)?;
-
         // Get the path of static page resource being requested
         let Resource::Path(s) = &req.resource;
+        let listing = server.listing();
+        let path = server.root().to_string() + "public" + s;
 
-        // Parse the URI
-        let route: Vec<&str> = s.split("/").collect();
-        let mut root_directory = format!("public{}", s);
-        if route.len() > 1 && route[1] == "public" {
-            root_directory = format!("public/{}", route[2..].join("/"));
-        }
-        if let Some(default_file) = server
-            .router()
-            .get_default_file(s)
-        {
-            return Self::serve_default(&default_file, &root_directory)
+        // let test = format!("{}/{}", env!("CARGO_MANIFEST_DIR"), path);
+        // debug!(test);
+        // if !Path::new(&test).exists() {
+        //     return Err(HttpErr::from(404));
+        // }
+
+        if let Some(default_file) = server.find_default_file(s) {
+            return Self::serve_default(&default_file, debug!(&path), listing);
         }
         match !s.contains(".") {
-            true => {
-                Self::serve_default("index.html", &root_directory)
-            }
-            _ => {
-                Self::serve_static(&root_directory)
-            }
+            true => Self::serve_default("index.html", debug!(&path), listing),
+            _ => Self::serve_static(&path),
         }
     }
 
-    pub fn new(timeout_minutes: u64) -> Self {
-        Self {
-            session_store: SessionStore::new(timeout_minutes),
-        }
-    }
-
-    fn serve_default(tmpl: &str, route: &str) -> HttpResult<Response> {
+    fn serve_default(tmpl: &str, path: &str, listing: bool) -> HttpResult<Response> {
         let mut ctx = Context::new();
-        ctx.insert("title", "Rust");
-    
-        match FileSystem::listing(route) {
+
+        match FileSystem::listing(path, listing) {
             Ok(items) => {
-                if !items.is_empty() {
-                    ctx.insert("list", &items);
-                }
+                ctx.insert("list", debug!(&items));
+                ctx.insert("Size", &items.len());
             }
             Err(e) => {
-               dbg!(e);
+                debug!(e);
+                ctx.insert("Size", &0);
             }
         }
+
         let page = TEMPLATES
             .render(&tmpl, &ctx)
-            .map_err(|e| AppErr::from(debug!(e)))?;
-    
-        Ok(Response::ok(None, page.as_bytes().to_vec()))
+            .map_err(|e| AppErr::from(debug!(e)));
+
+        match page {
+            Ok(page) => Ok(Response::ok(None, page.as_bytes().to_vec())),
+            Err(_) => Ok(Response::ok(None, Vec::new())),
+        }
     }
 
     fn serve_static(path: &str) -> HttpResult<Response> {
@@ -122,20 +130,10 @@ impl Http {
                     return Err(debug!(HttpErr::from(500)));
                 }
             }
-        } else {
+        }
+        else {
             Ok(Response::ok(Some(headers), content))
         }
-    }
-
-    pub fn has_valid_session(&mut self, req: &Request) -> bool {
-        if let Some(cookie) = req.headers.get("Cookie") {
-            if let Some(session_id) = get_session_id(cookie) {
-                return self
-                    .session_store
-                    .validate_session(&session_id.clone());
-            }
-        }
-        false
     }
 
     pub fn serve_auth(path: &str) -> HttpResult<Response> {

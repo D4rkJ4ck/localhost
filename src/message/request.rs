@@ -85,3 +85,11 @@ impl From<Vec<u8>> for Request {
         }
     }
 }
+
+impl Request {
+    pub fn host(&self) -> Option<&str> {
+        self.headers
+            .get("Host")
+            .map(|h| h.as_str())
+    }
+}

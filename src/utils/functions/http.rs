@@ -55,3 +55,8 @@ pub fn get_session_id(cookie: &str) -> Option<String> {
         })
         .map(|s| s.trim()["session_id=".len()..].to_string())
 }
+
+pub fn find_bytes(part: &[u8], need: &[u8]) -> Option<usize> {
+    part.windows(need.len())
+        .position(|windows| windows == need)
+}
