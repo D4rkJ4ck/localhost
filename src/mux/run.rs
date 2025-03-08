@@ -151,10 +151,10 @@ impl Multiplexer {
                         }
 
                         let request: Request = client.req_buf.clone().into();
-
-                        let response: Vec<u8> = self.servers[client.server_idx]
+                        let server = &self.servers[client.server_idx];
+                        let response: Vec<u8> = server
                             .router()
-                            .direct(request)
+                            .direct(request, &server)
                             .into();
 
                         if let Err(e) = client.stream.write(&response) {

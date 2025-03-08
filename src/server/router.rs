@@ -1,22 +1,11 @@
 use {
     super::{
-        handler::{
-            Delete, Handler, Http, Upload
-        },
-        Route,
-        Router,
+        handler::{Delete, Handler, Http, Upload},
+        Route, Router, Server,
     },
     crate::{
-        message::{
-            Method,
-            Request,
-            Resource,
-            Response,
-        },
-        utils::{
-            HttpErr,
-            HTTP,
-        },
+        message::{Method, Request, Resource, Response},
+        utils::{HttpErr, HTTP},
     },
 };
 
@@ -25,7 +14,9 @@ impl Route {
         self.path.is_some() && self.methods.is_some() && self.session.is_some()
     }
 
-    pub fn check_session(&self) -> bool { self.session.unwrap() }
+    pub fn check_session(&self) -> bool {
+        self.session.unwrap()
+    }
 }
 
 impl Router {
@@ -103,13 +94,12 @@ impl Router {
         }
     }
 
-    pub(crate) fn direct(&self, request: Request) -> Response {
+    pub(crate) fn direct(&self, request: Request, server: &Server) -> Response {
         match &request.resource {
             Resource::Path(s) => {
                 let path = if s == "/" {
                     "/"
-                }
-                else {
+                } else {
                     let route: Vec<&str> = s.split('/').collect();
                     match route.get(1) {
                         Some(&"") | None => "/",
@@ -135,7 +125,7 @@ impl Router {
                         Method::DELETE => Delete::delete(&request),
                         _ => Err(HttpErr::from(405)),
                     },
-                    _ => Http::handle(&request),
+                    _ => Http::handle(&request, server),
                 }
             }
         }
@@ -146,12 +136,37 @@ impl Router {
             },
         )
     }
+    
+    pub fn get_default_file(&self, path: &str) -> Option<String> {
+           if let Some(routes) = &self.routes {
+               for route in routes {
+                   if let Some(route_path) = &route.path {
+                       if route_path == path {
+                           return route.default_file.clone();
+                       }
+                   }
+               }
+           }
+           None
+       }
+       
+    pub fn is_configured_path(&self, path: &str) -> bool {
+        if let Some(routes) = &self.routes {
+            for route in routes {
+                if let Some(route_path) = &route.path {
+                    if route_path == path {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
+    }
 
     pub fn redirect(&self, path: &str) -> Option<String> {
         let reforme_path = if path.starts_with('/') {
             path.to_string()
-        }
-        else {
+        } else {
             format!("/{}", path)
         };
 
@@ -160,8 +175,7 @@ impl Router {
                 if let Some(route_path) = &route.path {
                     let reforme_route_path = if route_path.starts_with('/') {
                         route_path.to_string()
-                    }
-                    else {
+                    } else {
                         format!("/{}", route_path)
                     };
 
@@ -181,5 +195,7 @@ impl Router {
         None
     }
 
-    fn routes(&self) -> &Vec<Route> { self.routes.as_ref().unwrap() }
+    fn routes(&self) -> &Vec<Route> {
+        self.routes.as_ref().unwrap()
+    }
 }

@@ -25,6 +25,12 @@ default_file = "auth.html"
 session = false
 
 [[servers.router.routes]]
+path = "/ftk"
+methods = ["GET"]
+default_file = "ftk.html"
+session = false
+
+[[servers.router.routes]]
 path = "/upload"
 methods = ["GET", "POST", "DELETE"]
 session = false

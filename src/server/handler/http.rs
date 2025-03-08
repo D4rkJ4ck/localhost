@@ -1,41 +1,17 @@
 use {
-    super::{
-        FileSystem,
-        Handler,
-        Http,
-    },
+    super::{FileSystem, Handler, Http},
     crate::{
         debug,
-        message::{
-            Headers,
-            Method,
-            Request,
-            Resource,
-            Response,
-        },
-        server::{
-            handler::Cgi,
-            Middleware,
-            SessionStore,
-        },
-        utils::{
-            get_session_id,
-            AppErr,
-            HttpErr,
-            HttpResult,
-            HTTP,
-            TEMPLATES,
-        },
+        message::{Headers, Method, Request, Resource, Response},
+        server::{handler::Cgi, Middleware, Server, SessionStore},
+        utils::{get_session_id, AppErr, HttpErr, HttpResult, HTTP, TEMPLATES},
     },
-    std::{
-        fs,
-        path::Path,
-    },
+    std::{fs, path::Path},
     tera::Context,
 };
 
-impl Handler for Http {
-    fn handle(req: &Request) -> HttpResult<Response> {
+impl Http {
+    pub fn handle(req: &Request, server: &Server) -> HttpResult<Response> {
         Middleware::check(req)
             .logger()?
             .method(Method::GET)?;
@@ -49,14 +25,22 @@ impl Handler for Http {
         if route.len() > 1 && route[1] == "public" {
             root_directory = format!("public/{}", route[2..].join("/"));
         }
+        if let Some(default_file) = server
+            .router()
+            .get_default_file(s)
+        {
+            return Self::serve_default(&default_file, &root_directory)
+        }
         match !s.contains(".") {
-            true => Self::serve_default("index.html", &root_directory),
-            _ => Self::serve_static(&root_directory),
+            true => {
+                Self::serve_default("index.html", &root_directory)
+            }
+            _ => {
+                Self::serve_static(&root_directory)
+            }
         }
     }
-}
 
-impl Http {
     pub fn new(timeout_minutes: u64) -> Self {
         Self {
             session_store: SessionStore::new(timeout_minutes),
@@ -66,14 +50,22 @@ impl Http {
     fn serve_default(tmpl: &str, route: &str) -> HttpResult<Response> {
         let mut ctx = Context::new();
         ctx.insert("title", "Rust");
-
-        let items = FileSystem::listing(route)?;
-        ctx.insert("list", &items);
-
+    
+        match FileSystem::listing(route) {
+            Ok(items) => {
+                if !items.is_empty() {
+                    ctx.insert("list", &items);
+                }
+            }
+            Err(e) => {
+               dbg!(e);
+            }
+        }
+    
         let page = TEMPLATES
             .render(&tmpl, &ctx)
             .map_err(|e| AppErr::from(debug!(e)))?;
-
+    
         Ok(Response::ok(None, page.as_bytes().to_vec()))
     }
 
@@ -131,8 +123,7 @@ impl Http {
                     return Err(debug!(HttpErr::from(500)));
                 }
             }
-        }
-        else {
+        } else {
             Ok(Response::ok(Some(headers), content))
         }
     }
