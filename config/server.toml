@@ -2,7 +2,7 @@
 host = "localhost"
 ip = "127.0.0.1"
 ports = [8080]
-root = "/"
+root = ""
 error_pages = { 400 = "400.html", 403 = "403.html", 404 = "404.html", 405 = "405.html", 413 = "413.html" }
 uploads = 10485760
 listing = true
@@ -36,7 +36,7 @@ need_session = false
 host = "public-web-server"
 ip = "127.0.0.1"
 ports = [8080]
-root = "/"
+root = ""
 uploads = 10485760
 listing = false
 

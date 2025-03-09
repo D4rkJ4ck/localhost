@@ -35,13 +35,12 @@ impl Http {
         // Get the path of static page resource being requested
         let Resource::Path(s) = &req.resource;
         let listing = server.listing();
-        let path = server.root().to_string() + "public" + s;
+        let suffix = server.root().to_string() + s;
 
-        // let test = format!("{}/{}", env!("CARGO_MANIFEST_DIR"), path);
-        // debug!(test);
-        // if !Path::new(&test).exists() {
-        //     return Err(HttpErr::from(404));
-        // }
+        let path = format!("{}{}public", env!("CARGO_MANIFEST_DIR"), suffix);
+        if !Path::new(&path).exists() {
+            return Err(HttpErr::from(404));
+        }
 
         if let Some(default_file) = server.find_default_file(s) {
             return Self::serve_default(&default_file, debug!(&path), listing);
@@ -55,7 +54,7 @@ impl Http {
     fn serve_default(tmpl: &str, path: &str, listing: bool) -> HttpResult<Response> {
         let mut ctx = Context::new();
 
-        match FileSystem::listing(path, listing) {
+        match FileSystem::listing(path, listing, 0) {
             Ok(items) => {
                 ctx.insert("list", debug!(&items));
                 ctx.insert("Size", &items.len());
