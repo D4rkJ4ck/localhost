@@ -76,17 +76,16 @@ impl Multiplexer {
                         };
 
                         let stream_fd = stream.as_raw_fd();
-                        if let Err(e) = self.add(stream_fd) {
-                            debug!(e);
-                            if let Err(e) = stream.shutdown(Shutdown::Both) {
-                                debug!(e);
-                            };
-                            continue;
-                        };
-
                         let client = Client::new(stream);
                         self.streams
                             .insert(stream_fd, client);
+
+                        if let Err(e) = self.add(stream_fd) {
+                            debug!(e);
+                            if let Err(e) = self.remove(stream_fd) {
+                                debug!(e);
+                            };
+                        };
                     }
                     None => {
                         println!("event stream = {:?}", &event_fd);
@@ -94,93 +93,82 @@ impl Multiplexer {
                             continue;
                         }
 
-                        if let Some(client) = self
+                        let client = match self
                             .streams
                             .get_mut(&event_fd)
                         {
-                            loop {
-                                let mut buf = [0u8; 16384];
-                                match client.stream.read(&mut buf) {
-                                    Ok(0) => {
-                                        break;
-                                    }
-                                    Ok(bytes) => {
-                                        client
-                                            .req_buf
-                                            .extend_from_slice(&buf[..bytes]);
-                                        if let Some(content_length) = client.content_len {
-                                            if client.req_buf.len() >= content_length {
-                                                break;
-                                            }
-                                        }
-                                    }
-                                    Err(e) if e.kind() == ErrorKind::WouldBlock => break,
-                                    Err(e) => {
-                                        debug!(e);
-                                        break;
-                                    }
+                            Some(client) => client,
+                            None => continue,
+                        };
+
+                        if client.read().is_some() {
+                            continue;
+                        }
+
+                        // let mut buf = [0u8; 16384];
+                        // match client.stream.read(&mut buf) {
+                        //     Ok(bytes) if bytes > 0 => {
+                        //         client
+                        //             .req_buf
+                        //             .extend_from_slice(&buf[..bytes]);
+                        //     }
+                        //     Err(e) if e.kind() != ErrorKind::WouldBlock => {
+                        //         let _ = self.remove(event_fd);
+                        //         continue;
+                        //     }
+                        //     _ => {}
+                        // };
+
+                        let req_str = String::from_utf8_lossy(&client.req_buf).to_string();
+                        match req_str
+                            .lines()
+                            .find(|line| line.contains("Content-Length"))
+                        {
+                            Some(line) => {
+                                if client.content_len.is_none() {
+                                    client.set_content_len(
+                                        line.split(":")
+                                            .nth(1)
+                                            .unwrap_or("0")
+                                            .trim()
+                                            .parse()
+                                            .unwrap_or(0),
+                                    )
                                 }
                             }
+                            None => {}
+                        };
 
-                            let req_str = String::from_utf8_lossy(&client.req_buf).to_string();
+                        if client.content_len.is_some()
+                            && client.req_buf.len() < client.content_len.unwrap()
+                        {
+                            continue;
+                        }
 
-                            match req_str
-                                .lines()
-                                .find(|line| line.contains("Content-Length"))
-                            {
-                                Some(line) => {
-                                    if client.content_len.is_none() {
-                                        client.set_content_len(
-                                            line.split(":")
-                                                .nth(1)
-                                                .unwrap_or("0")
-                                                .trim()
-                                                .parse()
-                                                .unwrap_or(0),
-                                        )
-                                    }
-                                }
-                                None => {}
-                            };
+                        let request: Request = client.req_buf.clone().into();
+                        client.req_buf = vec![];
 
-                            if client.content_len.is_some()
-                                && client.req_buf.len() < client.content_len.unwrap()
-                            {
-                                continue;
-                            }
+                        let response: Vec<u8> = match Self::find_server(
+                            &self.servers,
+                            request
+                                .host()
+                                .unwrap_or_default(),
+                        ) {
+                            Some(server) => server
+                                .direct(debug!(&request))
+                                .into(),
+                            None => Response::from(HttpErr::from(400)),
+                        }
+                        .into();
 
-                            let request: Request = client.req_buf.clone().into();
-                            client.req_buf = vec![];
-
-                            let response: Vec<u8> = match Self::find_server(
-                                &self.servers,
-                                request
-                                    .host()
-                                    .unwrap_or_default(),
-                            ) {
-                                Some(server) => server
-                                    .direct(debug!(&request))
-                                    .into(),
-                                None => Response::from(HttpErr::from(400)),
-                            }
-                            .into();
-
-                            if let Err(e) = client
-                                .stream
-                                .write(response.as_slice())
-                            {
+                        if let Err(e) = client
+                            .stream
+                            .write(response.as_slice())
+                        {
+                            debug!(e);
+                            if let Err(e) = self.remove(event_fd) {
                                 debug!(e);
-                                if let Err(e) = client
-                                    .stream
-                                    .shutdown(Shutdown::Both)
-                                {
-                                    debug!(e);
-                                };
-                                self.streams.remove(&event_fd);
-                                if let Err(e) = self.remove(event_fd) {
-                                    debug!(e);
-                                };
-                            };
+                            }
                         }
                     }
                 }

@@ -21,10 +21,12 @@ impl Display for AppErr {
             Self::ParseAddr(e) => writeln!(f, "Address Parsing: {e}."),
             Self::TmplNotFound(e) => writeln!(f, "Template: {e}."),
             Self::IncompleteRequest => writeln!(f, "Incomplete Request"),
+            Self::IncompleteBuffer => writeln!(f, "Incomplete Buffer"),
             Self::NotFound(e) => writeln!(f, "Not Found: {e}."),
             Self::Other(e) => writeln!(f, "ERROR: {e}."),
             Self::EmptyBuffer => writeln!(f, "Empty buffer"),
             Self::NoServer => writeln!(f, "No server to connect"),
+            Self::NoClient => writeln!(f, "No client to connect"),
             Self::ExtNotFound => writeln!(f, "File extension not found"),
             Self::NoCGI => writeln!(f, "No Common Gateway Interface!"),
         }

@@ -1,7 +1,7 @@
 mod add;
+mod client;
 mod core;
 mod poll;
-mod read;
 mod remove;
 mod run;
 
@@ -24,11 +24,18 @@ use {
 };
 
 #[cfg(target_os = "linux")]
-pub type OsEvent = epoll_event;
+type OsEvent = epoll_event;
 #[cfg(target_os = "macos")]
-pub type OsEvent = kevent;
+type OsEvent = kevent;
 #[cfg(target_os = "windows")]
-pub type OsEvent = OVERLAPPED;
+type OsEvent = OVERLAPPED;
+
+#[derive(Debug)]
+struct Client {
+    stream:      TcpStream,
+    req_buf:     Vec<u8>,
+    content_len: Option<usize>,
+}
 
 /// Manages connection:
 /// - Accepts incoming connections through TCP listeners
@@ -40,23 +47,4 @@ pub struct Multiplexer {
     servers:         Vec<Server>,
     listeners:       Vec<TcpListener>,
     streams:         HashMap<RawFd, Client>,
-}
-
-#[derive(Debug)]
-pub(self) struct Client {
-    stream:      TcpStream,
-    req_buf:     Vec<u8>,
-    content_len: Option<usize>,
-}
-
-impl Client {
-    pub fn new(stream: TcpStream) -> Self {
-        Self {
-            stream,
-            req_buf: Vec::new(),
-            content_len: None,
-        }
-    }
-
-    pub fn set_content_len(&mut self, len: usize) { self.content_len = Some(len) }
 }

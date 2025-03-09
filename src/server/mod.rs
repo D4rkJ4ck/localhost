@@ -2,12 +2,12 @@ mod cgi;
 mod delete;
 mod diouguefi;
 mod file_system;
+mod getters;
 pub mod http;
 mod router;
-mod validation;
-mod getters;
 mod session;
 mod upload;
+mod validation;
 
 pub use diouguefi::Http;
 use {

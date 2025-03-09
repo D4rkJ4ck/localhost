@@ -5,11 +5,11 @@ mod time;
 pub use time::timeout;
 pub use {
     http::{
+        find_bytes,
         generate_session_id,
         get_session_id,
         process_header_line,
         process_req_line,
-        find_bytes,
     },
     time::get_current_timestamp,
 };

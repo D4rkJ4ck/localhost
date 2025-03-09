@@ -22,6 +22,7 @@ use {
     },
     std::{
         ffi::c_void,
+        net::Shutdown,
         os::fd::RawFd,
         ptr::null_mut,
     },
@@ -36,7 +37,13 @@ use {
 };
 
 impl Multiplexer {
-    pub(in crate::mux) fn remove(&self, fd: RawFd) -> AppResult<i32> {
+    pub(in crate::mux) fn remove(&mut self, fd: RawFd) -> AppResult<i32> {
+        if let Some(client) = self.streams.remove(&fd) {
+            client
+                .stream
+                .shutdown(Shutdown::Both)?;
+        };
+
         #[cfg(target_os = "linux")]
         {
             (syscall!(

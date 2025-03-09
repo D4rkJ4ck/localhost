@@ -3,7 +3,9 @@ use {
         diouguefi::{
             Http,
             Upload,
-        }, Route, Server
+        },
+        Route,
+        Server,
     },
     crate::{
         message::{
@@ -23,19 +25,19 @@ impl Server {
             None => None,
         }
     }
-    pub fn get_route(&self, path: &str) -> Option<&Route> {
-           if let Some(routes) = &self.routes {
-               for route in routes {
-                   if let Some(route_path) = &route.path {
-                       if route_path == path {
-                           return Some(route);
-                       }
-                   }
-               }
-           }
-           None
-       }
 
+    pub fn get_route(&self, path: &str) -> Option<&Route> {
+        if let Some(routes) = &self.routes {
+            for route in routes {
+                if let Some(route_path) = &route.path {
+                    if route_path == path {
+                        return Some(route);
+                    }
+                }
+            }
+        }
+        None
+    }
 
     pub(crate) fn direct(&self, request: &Request) -> Response {
         match &request.resource {
@@ -50,7 +52,7 @@ impl Server {
                         Some(p) => p,
                     }
                 };
-                
+
                 if let Some(route_p) = self.get_route(s) {
                     if let Some(methods) = &route_p.methods {
                         if !methods.contains(&request.method.to_string()) {

@@ -15,12 +15,12 @@ pub(super) use {
         HttpResult,
     },
     functions::{
+        find_bytes,
         generate_session_id,
         get_current_timestamp,
         get_session_id,
         process_header_line,
         process_req_line,
-        find_bytes
     },
     globals::{
         BOUNDARY_REGEX,
