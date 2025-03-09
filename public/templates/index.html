@@ -35,6 +35,21 @@
             .date { width: 9rem; text-align: right; }
             .directory { font-weight: bold; color: #2c3e50; }
             .file { color: #34495e; }
+            .actions { 
+                width: 5rem; 
+                text-align: center; 
+            }
+            .delete-btn {
+                background-color: #ff4444;
+                color: white;
+                border: none;
+                padding: 4px 8px;
+                border-radius: 4px;
+                cursor: pointer;
+            }
+            .delete-btn:hover {
+                background-color: #cc0000;
+            }
         </style>
     </head>
     <body>
@@ -49,12 +64,44 @@
                 <div class="name {% if item.is_dir %}directory{% else %}file{% endif %}">
                     {{ item.name }}
                 </div>
+                <div class="actions">
+                    {% if item.in_upload_dir %}
+                        <button class="delete-btn" onclick="deleteItem('{{ item.name }}', {{ item.is_dir }})">Delete</button>
+                    {% endif %}
+                </div>
                 <div class="size">{{ item.size }}</div>
                 <div class="date">{{ item.modified_at }}</div>
             </div>
         {% endfor %}
 
         <script>
+            async function deleteItem(itemName, isDirectory) {
+                if (confirm(`Are you sure you want to delete ${isDirectory ? 'directory' : 'file'}: ${itemName}?`)) {
+                    try {
+                        const response = await fetch(`/delete/${itemName}`, {
+                            method: 'DELETE',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                name: itemName,
+                                is_directory: isDirectory
+                            })
+                        });
+
+                        if (response.ok) {
+                            // Reload the page after successful deletion
+                            window.location.reload();
+                        } else {
+                            alert('Failed to delete item');
+                        }
+                    } catch (error) {
+                        console.error('Error:', error);
+                        alert('Error occurred while deleting item');
+                    }
+                }
+            }
+
             function formatFileSize(bytes) {
                 if (bytes === 0) return '0 Bytes';
                 const k = 1024;
