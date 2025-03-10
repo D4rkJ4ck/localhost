@@ -12,11 +12,7 @@ use {
         utils::HttpErr,
     },
     std::{
-        io::{
-            ErrorKind,
-            Read,
-            Write,
-        },
+        io::Write,
         net::Shutdown,
         os::fd::{
             AsRawFd,
@@ -76,7 +72,7 @@ impl Multiplexer {
                         };
 
                         let stream_fd = stream.as_raw_fd();
-                        let client = Client::new(stream);
+                        let client = Client::connect(stream);
                         self.streams
                             .insert(stream_fd, client);
 
@@ -88,64 +84,27 @@ impl Multiplexer {
                         };
                     }
                     None => {
-                        println!("event stream = {:?}", &event_fd);
                         if !self.can_read(&event) {
                             continue;
                         }
 
                         let client = match self
                             .streams
-                            .get_mut(&event_fd)
+                            .get_mut(debug!(&event_fd))
                         {
                             Some(client) => client,
                             None => continue,
                         };
 
-                        if client.read().is_some() {
+                        if client.read().is_err() {
                             continue;
                         }
 
-                        // let mut buf = [0u8; 16384];
-                        // match client.stream.read(&mut buf) {
-                        //     Ok(bytes) if bytes > 0 => {
-                        //         client
-                        //             .req_buf
-                        //             .extend_from_slice(&buf[..bytes]);
-                        //     }
-                        //     Err(e) if e.kind() != ErrorKind::WouldBlock => {
-                        //         let _ = self.remove(event_fd);
-                        //         continue;
-                        //     }
-                        //     _ => {}
-                        // };
-
-                        let req_str = String::from_utf8_lossy(&client.req_buf).to_string();
-                        match req_str
-                            .lines()
-                            .find(|line| line.contains("Content-Length"))
-                        {
-                            Some(line) => {
-                                if client.content_len.is_none() {
-                                    client.set_content_len(
-                                        line.split(":")
-                                            .nth(1)
-                                            .unwrap_or("0")
-                                            .trim()
-                                            .parse()
-                                            .unwrap_or(0),
-                                    )
-                                }
-                            }
-                            None => {}
+                        let request: Request = match Request::get(&client.req_buf) {
+                            Ok(_) => client.req_buf.clone().into(),
+                            Err(_) => continue,
                         };
 
-                        if client.content_len.is_some()
-                            && client.req_buf.len() < client.content_len.unwrap()
-                        {
-                            continue;
-                        }
-
-                        let request: Request = client.req_buf.clone().into();
                         client.req_buf = vec![];
 
                         let response: Vec<u8> = match Self::find_server(
@@ -157,7 +116,7 @@ impl Multiplexer {
                             Some(server) => server
                                 .direct(debug!(&request))
                                 .into(),
-                            None => Response::from(HttpErr::from(400)),
+                            None => Response::from(debug!(HttpErr::from(400))),
                         }
                         .into();
 

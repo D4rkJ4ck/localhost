@@ -7,6 +7,10 @@ use std::{
     result,
 };
 
+pub type AppResult<T> = result::Result<T, AppErr>;
+
+pub type HttpResult<T> = result::Result<T, HttpErr>;
+
 #[derive(Debug)]
 pub enum AppErr {
     DeserializeTOML(toml::de::Error),
@@ -17,7 +21,7 @@ pub enum AppErr {
     NotFound(io::Error),
     Other(io::Error),
     EmptyBuffer,
-    IncompleteBuffer,
+    Buffering,
     IncompleteRequest,
     NoServer,
     NoClient,
@@ -31,8 +35,3 @@ pub struct HttpErr {
     pub status_code: u16,
     pub message:     String,
 }
-
-/// Custom `Result` specific to this crate.
-pub type AppResult<T> = result::Result<T, AppErr>;
-
-pub type HttpResult<T> = result::Result<T, HttpErr>;

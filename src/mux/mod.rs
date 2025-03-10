@@ -32,9 +32,8 @@ type OsEvent = OVERLAPPED;
 
 #[derive(Debug)]
 struct Client {
-    stream:      TcpStream,
-    req_buf:     Vec<u8>,
-    content_len: Option<usize>,
+    stream:  TcpStream,
+    req_buf: Vec<u8>,
 }
 
 /// Manages connection:

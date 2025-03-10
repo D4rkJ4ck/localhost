@@ -36,15 +36,16 @@ impl Http {
         let Resource::Path(s) = &req.resource;
         let listing = server.listing();
         let suffix = server.root().to_string() + s;
-
-        let path = format!("{}{}public", env!("CARGO_MANIFEST_DIR"), suffix);
-        if !Path::new(&path).exists() {
-            return Err(HttpErr::from(404));
-        }
+        let path = format!(
+            "{}{}public",
+            env!("CARGO_MANIFEST_DIR"),
+            suffix
+        );
 
         if let Some(default_file) = server.find_default_file(s) {
             return Self::serve_default(&default_file, debug!(&path), listing);
         }
+
         match !s.contains(".") {
             true => Self::serve_default("index.html", debug!(&path), listing),
             _ => Self::serve_static(&path),
@@ -141,7 +142,7 @@ impl Http {
                 .session_store
                 .create_session(),
             Err(e) => {
-                dbg!("Error writing response: {}", e);
+                debug!(e);
                 return Err(debug!(HttpErr::from(500)));
             }
         };

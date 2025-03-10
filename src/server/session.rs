@@ -5,6 +5,7 @@ use {
         SessionStore,
     },
     crate::{
+        debug,
         message::Request,
         utils::{
             generate_session_id,
@@ -75,7 +76,7 @@ impl Server {
     pub(super) fn check_session(&self, path: &str, req: &Request) -> bool {
         let reformat_path = self.reformat_path(path);
         if !self.get_session(&reformat_path) {
-            dbg!(path);
+            debug!(path);
             println!("Path doesn't require session");
             return true;
         }

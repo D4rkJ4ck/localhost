@@ -66,7 +66,7 @@
                 </div>
                 <div class="actions">
                     {% if item.in_upload_dir %}
-                        <button class="delete-btn" onclick="deleteItem('{{ item.name }}', {{ item.is_dir }})">Delete</button>
+                        <button class="delete-btn" onclick="deleteItem('{{ item.name }}', '{{ item.is_dir }}')">Delete</button>
                     {% endif %}
                 </div>
                 <div class="size">{{ item.size }}</div>
@@ -93,7 +93,8 @@
                             // Reload the page after successful deletion
                             window.location.reload();
                         } else {
-                            alert('Failed to delete item');
+                           let responseText = await response.text();
+                            alert(`Failed to delete item: ${responseText}`);
                         }
                     } catch (error) {
                         console.error('Error:', error);

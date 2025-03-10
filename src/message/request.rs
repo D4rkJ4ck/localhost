@@ -4,9 +4,14 @@ use {
         Request,
         Resource,
     },
-    crate::utils::{
-        process_header_line,
-        process_req_line,
+    crate::{
+        debug,
+        utils::{
+            process_header_line,
+            process_req_line,
+            AppErr,
+            AppResult,
+        },
     },
     std::{
         collections::HashMap,
@@ -43,7 +48,6 @@ impl From<Vec<u8>> for Request {
         let mut headers = HashMap::new();
         let mut body = Vec::new(); // Body en Vec<u8>
 
-        // Rechercher la séquence "\r\n\r\n" qui sépare les headers du body
         let delimiter = b"\r\n\r\n";
         if let Some(pos) = req_bytes
             .windows(delimiter.len())
@@ -87,6 +91,31 @@ impl From<Vec<u8>> for Request {
 }
 
 impl Request {
+    pub fn get(req_bytes: &Vec<u8>) -> AppResult<()> {
+        let req_str = String::from_utf8_lossy(req_bytes).to_string();
+
+        let content_len = match req_str
+            .lines()
+            .find(|line| line.contains("Content-Length"))
+        {
+            Some(line) => line
+                .split(":")
+                .nth(1)
+                .unwrap_or("0")
+                .trim()
+                .parse()
+                .unwrap_or(0),
+            None => 0,
+        };
+
+        if debug!(req_bytes.len()) < content_len {
+            Err(debug!(AppErr::IncompleteRequest))
+        }
+        else {
+            Ok(())
+        }
+    }
+
     pub fn host(&self) -> Option<&str> {
         self.headers
             .get("Host")
