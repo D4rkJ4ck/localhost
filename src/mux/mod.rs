@@ -46,4 +46,5 @@ pub struct Multiplexer {
     servers:         Vec<Server>,
     listeners:       Vec<TcpListener>,
     streams:         HashMap<RawFd, Client>,
+    size_limit:      u64,
 }

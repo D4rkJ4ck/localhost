@@ -16,7 +16,6 @@ impl Server {
             && self.ports.is_some()
             && self.root.is_some()
             && self.listing.is_some()
-            && self.uploads.is_some()
             && self.routes.is_some()
             && self
                 .routes

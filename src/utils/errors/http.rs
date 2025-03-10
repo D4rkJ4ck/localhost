@@ -17,6 +17,7 @@ impl From<AppErr> for HttpErr {
                 Self::from(404)
             }
             AppErr::Custom(msg) => Self::from(msg),
+            AppErr::TooLarge => Self::from(413),
             _ => Self::from(500),
         }
     }

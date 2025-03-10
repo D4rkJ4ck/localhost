@@ -91,34 +91,42 @@ impl From<Vec<u8>> for Request {
 }
 
 impl Request {
-    pub fn get(req_bytes: &Vec<u8>) -> AppResult<()> {
+    pub fn get(req_bytes: &Vec<u8>, size_limit: u64) -> AppResult<Self> {
         let req_str = String::from_utf8_lossy(req_bytes).to_string();
 
-        let content_len = match req_str
+        let content_len = req_str
             .lines()
             .find(|line| line.contains("Content-Length"))
-        {
-            Some(line) => line
-                .split(":")
-                .nth(1)
-                .unwrap_or("0")
-                .trim()
-                .parse()
-                .unwrap_or(0),
-            None => 0,
-        };
+            .map(|line| {
+                line.split(":")
+                    .nth(1)
+                    .unwrap_or("0")
+                    .trim()
+                    .parse()
+                    .unwrap_or(0)
+            })
+            .unwrap_or(0);
 
-        if debug!(req_bytes.len()) < content_len {
+        if debug!(size_limit) < debug!(content_len as u64) {
+            Err(debug!(AppErr::TooLarge))
+        }
+        else if debug!(req_bytes.len()) < content_len {
             Err(debug!(AppErr::IncompleteRequest))
         }
         else {
-            Ok(())
+            Ok(req_bytes.clone().into())
         }
     }
 
-    pub fn host(&self) -> Option<&str> {
+    pub fn host(&self) -> &str {
         self.headers
             .get("Host")
-            .map(|h| h.as_str())
+            .map(|h| {
+                h.split(':')
+                    .nth(0)
+                    .unwrap_or_default()
+                    .trim()
+            })
+            .unwrap_or_default()
     }
 }

@@ -9,7 +9,10 @@ use {
             Request,
             Response,
         },
-        utils::HttpErr,
+        utils::{
+            AppErr,
+            HttpErr,
+        },
     },
     std::{
         io::Write,
@@ -100,23 +103,21 @@ impl Multiplexer {
                             continue;
                         }
 
-                        let request: Request = match Request::get(&client.req_buf) {
-                            Ok(_) => client.req_buf.clone().into(),
-                            Err(_) => continue,
-                        };
+                        let state = Request::get(&client.req_buf, self.size_limit);
 
-                        client.req_buf = vec![];
+                        // client.req_buf = vec![];
 
-                        let response: Vec<u8> = match Self::find_server(
-                            &self.servers,
-                            request
-                                .host()
-                                .unwrap_or_default(),
-                        ) {
-                            Some(server) => server
-                                .direct(debug!(&request))
-                                .into(),
-                            None => Response::from(debug!(HttpErr::from(400))),
+                        let response: Vec<u8> = match state {
+                            Err(e) => match e {
+                                AppErr::TooLarge => Response::from(HttpErr::from(413)),
+                                _ => continue,
+                            },
+                            Ok(request) => match Self::find_server(&self.servers, request.host()) {
+                                Some(server) => server
+                                    .direct(debug!(&request))
+                                    .into(),
+                                None => Response::from(debug!(HttpErr::from(400))),
+                            },
                         }
                         .into();
 
@@ -125,9 +126,11 @@ impl Multiplexer {
                             .write(response.as_slice())
                         {
                             debug!(e);
-                            if let Err(e) = self.remove(event_fd) {
-                                debug!(e);
-                            }
+                        }
+
+                        let _ = client.stream.flush();
+                        if let Err(e) = self.remove(event_fd) {
+                            debug!(e);
                         }
                     }
                 }

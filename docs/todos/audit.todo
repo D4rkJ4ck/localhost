@@ -30,13 +30,13 @@ Configuration file:
 
 ✔ Setup a single server with a single port. @done(25-02-26 13:46)
 
-☐ Setup multiple servers with different port.
+✔ Setup multiple servers with different port. @done(25-03-10 01:59)
 
-☐ Setup multiple servers with different hostnames (for example: curl --resolve test.com:80:127.0.0.1 http://test.com/). This aims to confirm if your server correctly distinguishes between requests for different hostnames even though they resolve to the same IP and port.
+✔ Setup multiple servers with different hostnames (for example: curl --resolve test.com:80:127.0.0.1 http://test.com/). This aims to confirm if your server correctly distinguishes between requests for different hostnames even though they resolve to the same IP and port. @done(25-03-10 01:59)
 
-☐ Setup custom error pages.
+✔ Setup custom error pages. @done(25-03-10 02:00)
 
-☐ Limit the client body (for example: curl -X POST -H "Content-Type: plain/text" --data "BODY with something shorter or longer than body limit").
+✔ Limit the client body (for example: curl -X POST -H "Content-Type: plain/text" --data "BODY with something shorter or longer than body limit"). @done(25-03-10 04:22)
 
 ☐ Setup routes and ensure they are taken into account.
 
@@ -48,17 +48,17 @@ Methods and cookies:
 
 `For each method be sure to check the status code (200, 404 etc):`
 
-☐ Are the GET requests working properly?
+✔ Are the GET requests working properly? @done(25-03-10 05:29)
 
-☐ Are the POST requests working properly?
+✔ Are the POST requests working properly? @done(25-03-10 05:29)
 
-☐ Are the DELETE requests working properly?
+✔ Are the DELETE requests working properly? @done(25-03-10 05:29)
 
 ☐ Test a WRONG request, is the server still working properly?
 
-☐ Upload some files to the server and get them back to test they were not corrupted.
+✔ Upload some files to the server and get them back to test they were not corrupted. @done(25-03-10 05:31)
 
-☐ A working session and cookies system is present on the server?
+✔ A working session and cookies system is present on the server? @done(25-03-10 05:31)
 
 Interaction with the browser:
 

@@ -28,7 +28,6 @@ pub struct Server {
     ports:       Option<Vec<usize>>,
     root:        Option<String>,
     error_pages: Option<HashMap<String, String>>,
-    uploads:     Option<u64>,
     listing:     Option<bool>,
     routes:      Option<Vec<Route>>,
 }

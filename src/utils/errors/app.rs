@@ -22,6 +22,7 @@ impl Display for AppErr {
             Self::TmplNotFound(e) => writeln!(f, "Template: {e}."),
             Self::Buffering => writeln!(f, "Incomplete Buffer"),
             Self::IncompleteRequest => writeln!(f, "Incomplete Request"),
+            Self::TooLarge => writeln!(f, "Request too large"),
             Self::NotFound(e) => writeln!(f, "Not Found: {e}."),
             Self::Other(e) => writeln!(f, "ERROR: {e}."),
             Self::EmptyBuffer => writeln!(f, "Empty buffer"),

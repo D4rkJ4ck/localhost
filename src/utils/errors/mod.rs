@@ -4,7 +4,7 @@ mod http;
 use std::{
     io,
     net::AddrParseError,
-    result,
+    result, sync::{PoisonError, RwLockWriteGuard},
 };
 
 pub type AppResult<T> = result::Result<T, AppErr>;
@@ -23,6 +23,7 @@ pub enum AppErr {
     EmptyBuffer,
     Buffering,
     IncompleteRequest,
+    TooLarge,
     NoServer,
     NoClient,
     ExtNotFound,

@@ -36,6 +36,10 @@ impl Multiplexer {
     /// see if I/O is possible, allowing efficient
     /// handling of multiple connections simultaneously.
     pub fn new(config: Config) -> AppResult<Self> {
+        let size_limit = config
+            .size_limit()
+            .unwrap_or(2 * 1024 * 1024);
+        
         let servers = match config.servers() {
             Some(servers) => servers,
             None => return Err(AppErr::NoServer),
@@ -59,6 +63,7 @@ impl Multiplexer {
             servers,
             listeners: vec![],
             streams: HashMap::new(),
+            size_limit,
         })
     }
 

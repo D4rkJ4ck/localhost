@@ -1,5 +1,6 @@
 use {
     crate::{
+        debug,
         mux::Multiplexer,
         server::Server,
         utils::AppResult,
@@ -18,7 +19,8 @@ use {
 /// Represents the main configuration structure
 /// holding a collection of server configurations.
 pub struct Config {
-    servers: Vec<Server>,
+    size_limit: Option<u64>,
+    servers:    Vec<Server>,
 }
 
 impl Config {
@@ -32,6 +34,8 @@ impl Config {
             Some(self.servers)
         }
     }
+
+    pub fn size_limit(&self) -> Option<u64> { debug!(self.size_limit) }
 
     /// Removes any invalid server configuration from the list.
     ///

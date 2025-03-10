@@ -32,8 +32,6 @@ impl Server {
 
     pub fn root(&self) -> &str { self.root.as_ref().unwrap() }
 
-    pub fn upload_max_size(&self) -> u64 { self.uploads.unwrap() }
-
     pub fn listing(&self) -> bool { self.listing.unwrap() }
 
     pub fn routes(&self) -> &Vec<Route> { self.routes.as_ref().unwrap() }
