@@ -1,6 +1,6 @@
 use {
     super::{
-        diouguefi::{
+        external::{
             Http,
             Upload,
         },
@@ -42,17 +42,6 @@ impl Server {
     pub(crate) fn direct(&self, request: &Request) -> Response {
         match &request.resource {
             Resource::Path(s) => {
-                let path = if s == "/" {
-                    "/"
-                }
-                else {
-                    let route: Vec<&str> = s.split('/').collect();
-                    match route.get(1) {
-                        Some(&"") | None => "/",
-                        Some(p) => p,
-                    }
-                };
-
                 if let Some(route_p) = self.get_route(s) {
                     if let Some(methods) = &route_p.methods {
                         if !methods.contains(&request.method.to_string()) {
@@ -63,8 +52,8 @@ impl Server {
                         }
                     }
                 }
-                if !self.check_session(path, &request) {
-                    if let Some(auth_page) = self.redirect(path) {
+                if !self.check_session(s, &request) {
+                    if let Some(auth_page) = self.redirect(s) {
                         return Http::serve_auth(&auth_page).unwrap_or_else(|e| {
                             match self.get_error_page(e.status_code) {
                                 Some(page) => Response::err(page, None),

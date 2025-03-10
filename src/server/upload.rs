@@ -1,5 +1,5 @@
 use {
-    super::diouguefi::Upload,
+    super::external::Upload,
     crate::{
         debug,
         message::{

@@ -1,5 +1,5 @@
 use {
-    super::diouguefi::Cgi,
+    super::external::Cgi,
     crate::utils::{
         AppErr,
         AppResult,

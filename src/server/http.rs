@@ -1,6 +1,6 @@
 use {
     super::{
-        diouguefi::Http,
+        external::Http,
         file_system::FileSystem,
     },
     crate::{
@@ -12,7 +12,7 @@ use {
             Response,
         },
         server::{
-            diouguefi::Cgi,
+            external::Cgi,
             Server,
         },
         utils::{
@@ -34,29 +34,46 @@ impl Http {
     pub fn handle(req: &Request, server: &Server) -> HttpResult<Response> {
         // Get the path of static page resource being requested
         let Resource::Path(s) = &req.resource;
-        let listing = server.listing();
 
         let route: Vec<&str> = s.split("/").collect();
+        // match route.iter().next_back() {
+        //     Some(&"") => {
+        //         let mut path = format!("public{}", s);
+        //         if route.len() > 1 && route[1] == "public" {
+        //             path = route[1..].join("/");
+        //         }
+               
+        //         if let Some(default_file) = server.find_default_file(s) {
+        //             return Self::serve_default(&default_file, debug!(&path), server.listing());
+        //         }
+
+        //         match !s.contains(".") {
+        //             true => Self::serve_default("index.html", debug!(&path), server.listing()),
+        //             _ => Self::serve_static(&path),
+        //         }
+        //     }
+        //     _ => Err(AppErr::NotFound),
+        // };
+        
         let mut path = format!("public{}", s);
         if route.len() > 1 && route[1] == "public" {
             path = route[1..].join("/");
         }
        
         if let Some(default_file) = server.find_default_file(s) {
-            return Self::serve_default(&default_file, debug!(&path), listing);
+            return Self::serve_default(&default_file, debug!(&path), server.listing());
         }
 
         match !s.contains(".") {
-            true => Self::serve_default("index.html", debug!(&path), listing),
+            true => Self::serve_default("index.html", debug!(&path), server.listing()),
             _ => Self::serve_static(&path),
         }
     }
 
-    fn serve_default(tmpl: &str, path: &str, listing: bool) -> HttpResult<Response> {
+    fn serve_default(tmpl: &str, path: &str, list: bool) -> HttpResult<Response> {
         let mut ctx = Context::new();
         ctx.insert("title", "Rust");
-        debug!(path);
-        match FileSystem::listing(path) {
+        match FileSystem::listing(path, list) {
             Ok(items) => {
                 ctx.insert("list", debug!(&items));
                 ctx.insert("Size", &items.len());

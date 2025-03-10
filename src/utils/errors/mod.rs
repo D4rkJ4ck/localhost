@@ -4,7 +4,7 @@ mod http;
 use std::{
     io,
     net::AddrParseError,
-    result, sync::{PoisonError, RwLockWriteGuard},
+    result,
 };
 
 pub type AppResult<T> = result::Result<T, AppErr>;

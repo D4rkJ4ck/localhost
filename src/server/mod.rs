@@ -1,6 +1,6 @@
 mod cgi;
 mod delete;
-mod diouguefi;
+mod external;
 mod file_system;
 mod getters;
 pub mod http;
@@ -9,7 +9,7 @@ mod session;
 mod upload;
 mod validation;
 
-pub use diouguefi::Http;
+pub use external::Http;
 use {
     serde::{
         Deserialize,
