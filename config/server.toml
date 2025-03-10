@@ -4,7 +4,7 @@ size_limit = 2097152
 host = "localhost"
 ip = "127.0.0.1"
 ports = [8080]
-root = ""
+root = "$CARGO_MANIFEST_DIR/public"
 error_pages = { 400 = "400.html", 403 = "403.html", 404 = "404.html", 405 = "405.html", 413 = "413.html" }
 listing = true
 
