@@ -11,7 +11,7 @@ pub(super) use {
     errors::{
         AppErr,
         AppResult,
-        HttpErr,
+        HttpStatus,
         HttpResult,
     },
     functions::{

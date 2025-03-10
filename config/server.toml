@@ -10,14 +10,14 @@ listing = true
 
 [[servers.routes]]
 path = "/"
-methods = ["GET", "POST"]
+methods = ["GET"]
 default_file = "index.html"
 need_session = true
-redirect = { "/" = "auth.html" }
+redirect = { "/auth" = "auth.html" }
 
 [[servers.routes]]
 path = "/auth"
-methods = ["GET"]
+methods = ["GET", "POST"]
 default_file = "auth.html"
 need_session = false
 
@@ -47,10 +47,10 @@ path = "/"
 methods = ["GET"]
 default_file = "index.html"
 need_session = true
-redirect = { "/" = "auth.html" }
+redirect = { "/auth" = "auth.html" }
 
 [[servers.routes]]
 path = "/auth"
-methods = ["GET"]
+methods = ["GET", "POST"]
 default_file = "auth.html"
 need_session = false

@@ -74,6 +74,9 @@ impl SessionStore {
 
 impl Server {
     pub(super) fn check_session(&self, path: &str, req: &Request) -> bool {
+        println!("===================================================");
+        println!("Checking session for path: {}", path);
+        println!("===================================================");
         let reformat_path = self.reformat_path(path);
         if !self.get_session(&reformat_path) {
             debug!(path);

@@ -34,7 +34,7 @@ impl FileSystem {
 
     pub(super) fn listing<P: AsRef<Path>>(path: P, list: bool) -> AppResult<Vec<Item>> {
         let mut items = Vec::new();
-        let content = Self::get_content(path)?;
+        let content = Self::get_content(&path)?;
         for entry in content {
             let entry = entry?;
             let mut full_path = entry.path();
@@ -47,9 +47,11 @@ impl FileSystem {
                 .file_name()
                 .into_string()
                 .unwrap();
+            
             if let Ok(stripped_path) = full_path.strip_prefix("public") {
                 full_path = stripped_path.to_path_buf();
             }
+            
             let metadata = entry.metadata()?;
             let size = metadata.len();
             let modified_at = metadata.modified()?;

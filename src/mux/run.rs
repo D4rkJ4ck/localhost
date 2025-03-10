@@ -11,7 +11,7 @@ use {
         },
         utils::{
             AppErr,
-            HttpErr,
+            HttpStatus,
         },
     },
     std::{
@@ -109,12 +109,20 @@ impl Multiplexer {
 
                         let response: Vec<u8> = match state {
                             Err(e) => match e {
-                                AppErr::TooLarge => Response::from(HttpErr::from(413)),
+                                AppErr::TooLarge => Response::from(HttpStatus::from(413)),
                                 _ => continue,
                             },
                             Ok(request) => match Self::find_server(&self.servers, request.host()) {
-                                Some(server) => server.direct(&request).into(),
-                                None => Response::from(debug!(HttpErr::from(400))),
+                                Some(server) => {
+                                    let addr = client
+                                        .stream
+                                        .local_addr()
+                                        .unwrap().to_string();
+                                    server
+                                        .direct(&request, &mut client.stream, &addr)
+                                        .into()
+                                }
+                                None => Response::from(debug!(HttpStatus::from(400))),
                             },
                         }
                         .into();

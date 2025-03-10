@@ -10,7 +10,7 @@ use {
         utils::{
             find_bytes,
             AppErr,
-            HttpErr,
+            HttpStatus,
             HttpResult,
             BOUNDARY_REGEX,
             CONTENT_DISPOSITION_REGEX,
@@ -47,14 +47,14 @@ impl Upload {
             {
                 Self::process_multipart_upload(req)
             }
-            _ => Err(debug!(HttpErr::from(400))), // Erreur si ce n'est pas du multipart
+            _ => Err(debug!(HttpStatus::from(400))), // Erreur si ce n'est pas du multipart
         }
     }
 
     fn process_multipart_upload(req: &Request) -> HttpResult<Response> {
         if req.body.is_empty() {
             println!("ERROR: Upload body is empty!");
-            return Err(HttpErr::from(400)); // Bad Request
+            return Err(HttpStatus::from(400)); // Bad Request
         }
 
         let content_type = req
@@ -62,7 +62,7 @@ impl Upload {
             .get("Content-Type")
             .ok_or_else(|| {
                 println!("No Content-Type header found");
-                HttpErr::from(400)
+                HttpStatus::from(400)
             })?;
 
         let boundary = match BOUNDARY_REGEX.captures(content_type) {
@@ -75,7 +75,7 @@ impl Upload {
                     "Could not extract boundary from: {}",
                     content_type
                 );
-                return Err(HttpErr::from(400));
+                return Err(HttpStatus::from(400));
             }
         };
 

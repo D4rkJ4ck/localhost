@@ -8,7 +8,7 @@ use {
             Response,
         },
         utils::{
-            HttpErr,
+            HttpStatus,
             HttpResult,
         },
     },
@@ -29,7 +29,7 @@ impl Server {
         // Décoder le nom du fichier (gère les accents, espaces, etc.)
         let filename = match urlencoding::decode(&encoded_filename) {
             Ok(decoded) => decoded.into_owned(),
-            Err(_) => return Err(debug!(HttpErr::from(400))),
+            Err(_) => return Err(debug!(HttpStatus::from(400))),
         };
 
         println!("delete file: {}", filename);
@@ -45,11 +45,11 @@ impl Server {
         // Vérifier que le chemin n'essaie pas de sortir du répertoire (sécurité)
         let path_obj = std::path::Path::new(&path);
         if !path_obj.starts_with(&default_dir) {
-            return Err(HttpErr::from(403)); // Forbidden
+            return Err(HttpStatus::from(403)); // Forbidden
         }
         match fs::remove_file(path) {
-            Ok(_) => Err(HttpErr::from(200)),
-            _ => Err(HttpErr::from(500)),
+            Ok(_) => Err(HttpStatus::from(200)),
+            _ => Err(HttpStatus::from(500)),
         }
     }
 }

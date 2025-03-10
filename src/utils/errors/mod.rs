@@ -9,7 +9,7 @@ use std::{
 
 pub type AppResult<T> = result::Result<T, AppErr>;
 
-pub type HttpResult<T> = result::Result<T, HttpErr>;
+pub type HttpResult<T> = result::Result<T, HttpStatus>;
 
 #[derive(Debug)]
 pub enum AppErr {
@@ -32,7 +32,7 @@ pub enum AppErr {
 }
 
 #[derive(Debug)]
-pub struct HttpErr {
+pub struct HttpStatus {
     pub status_code: u16,
     pub message:     String,
 }

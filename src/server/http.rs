@@ -17,14 +17,15 @@ use {
         },
         utils::{
             AppErr,
-            HttpErr,
             HttpResult,
+            HttpStatus,
             HTTP,
             TEMPLATES,
         },
     },
     std::{
         fs,
+        io::Write,
         path::Path,
     },
     tera::Context,
@@ -43,31 +44,41 @@ impl Http {
         }
 
         if let Some(default_file) = server.find_default_file(s) {
-            return Self::serve_default(
-                &default_file,
-                debug!(&path),
-                server.listing(),
-            );
+            return Self::serve_default(&default_file, s, server.listing(), server);
         }
 
         match !s.contains(".") {
-            true => Self::serve_default("index.html", debug!(&path), server.listing()),
-            _ => Self::serve_static(&path),
+            true => Self::serve_default(
+                "index.html",
+                debug!(&path),
+                server.listing(),
+                server,
+            ),
+            _ => Self::serve_static(&path, server.listing()),
         }
     }
 
-    fn serve_default(tmpl: &str, path: &str, list: bool) -> HttpResult<Response> {
+    fn serve_default(tmpl: &str, path: &str, list: bool, server: &Server) -> HttpResult<Response> {
         let mut ctx = Context::new();
         ctx.insert("title", "Rust");
-        match FileSystem::listing(path, list) {
-            Ok(items) => {
-                ctx.insert("list", debug!(&items));
-                ctx.insert("Size", &items.len());
-            }
-            Err(e) => {
-                return Err(HttpErr::from(AppErr::from(e)));
+        if server
+            .find_default_file(path)
+            .is_none()
+            || path == "/"
+        {
+            let format_path = if path == "/" { "public/" } else { path };
+            match FileSystem::listing(debug!(format_path), list) {
+                Ok(items) => {
+                    ctx.insert("list", debug!(&items));
+                    ctx.insert("Size", &items.len());
+                }
+                Err(e) => {
+                    return Err(HttpStatus::from(AppErr::from(e)));
+                }
             }
         }
+
+        dbg!(&path);
 
         let page = TEMPLATES
             .render(&tmpl, &ctx)
@@ -75,11 +86,15 @@ impl Http {
 
         match page {
             Ok(page) => Ok(Response::ok(None, page.as_bytes().to_vec())),
-            Err(e) => Err(HttpErr::from(AppErr::from(e))),
+            Err(e) => Err(HttpStatus::from(AppErr::from(e))),
         }
     }
 
-    fn serve_static(path: &str) -> HttpResult<Response> {
+    fn serve_static(path: &str, list: bool) -> HttpResult<Response> {
+        if !list {
+            return Err(HttpStatus::from(403));
+        }
+
         let mut headers = Headers::new();
 
         let mut cgi = false;
@@ -112,7 +127,7 @@ impl Http {
         println!("final path{}", path);
 
         if !Path::exists(Path::new(&path)) {
-            return Err(HttpErr::from(404));
+            return Err(HttpStatus::from(404));
         }
         // Charger le contenu du fichier
         let content = fs::read(&path)?;
@@ -122,7 +137,7 @@ impl Http {
                 Ok((cgi_headers, res)) => Ok(Response::ok(Some(cgi_headers), res)),
                 Err(err) => {
                     eprintln!("Erreur d'exécution Python: {:?}", err);
-                    return Err(debug!(HttpErr::from(500)));
+                    return Err(debug!(HttpStatus::from(500)));
                 }
             }
         }
@@ -131,38 +146,72 @@ impl Http {
         }
     }
 
-    pub fn serve_auth(path: &str) -> HttpResult<Response> {
+    pub fn serve_auth(
+        route: &str,
+        fichier: &str,
+        server: &Server,
+        stream: &mut impl Write,
+        addr: &str,
+    ) -> HttpResult<Response> {
+        if server
+            .find_default_file(route)
+            .is_none()
+        {
+            return Err(debug!(HttpStatus::from(404)));
+        }
+        let mut ctx = Context::new();
+        ctx.insert("title", "Rust");
+
+        let page = TEMPLATES
+            .render(&fichier, &ctx)
+            .map_err(|e| AppErr::from(debug!(e)))?;
+
+        let addr = format!(
+            "http://{}:{}{}",
+            server.host(),
+            addr.split(":")
+                .last()
+                .unwrap(),
+            route
+        );
+        dbg!(addr.clone());
+        let response = format!(
+            "HTTP/1.1 301 Found\r\nLocation: {}\r\n\r\n",
+            addr
+        );
+        stream.write_all(response.as_bytes())?;
+        stream.flush()?;
+
+        Ok(Response::ok(
+            Some(Headers::new()),
+            Vec::new(),
+        ))
+    }
+
+    pub fn set_cookie() -> HttpResult<Response> {
         let session_id = match HTTP.write() {
             Ok(mut http) => http
                 .session_store
                 .create_session(),
             Err(e) => {
                 debug!(e);
-                return Err(debug!(HttpErr::from(500)));
+                return Err(debug!(HttpStatus::from(500)));
             }
         };
         let mut headers = Headers::new();
-
         headers.insert(
             "Set-Cookie".to_string(),
             format!("session_id={}; Path=/; HttpOnly", session_id),
         );
-
         headers.insert(
-            "Content-Type".to_string(),
-            "text/html".to_string(),
+            "Location".to_string(),
+            "/".to_string(),
         );
 
-        let mut ctx = Context::new();
-        ctx.insert("title", "Authentication");
+        // --- Return 303 See Other Redirect Response ---
+        let mut response = Response::from((HttpStatus::from(303))); // Create default Response
+        response.set_headers(Some(headers)); // Set Set-Cookie header
 
-        let page = TEMPLATES
-            .render(&path, &ctx)
-            .map_err(|e| AppErr::from(debug!(e)))?;
-
-        Ok(Response::ok(
-            Some(headers),
-            page.as_bytes().to_vec(),
-        ))
+        Ok(response) // Return the 303 Redirect Response
     }
 }

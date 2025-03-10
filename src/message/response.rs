@@ -5,7 +5,7 @@ use {
     },
     crate::utils::{
         AppErr,
-        HttpErr,
+        HttpStatus,
         TEMPLATES,
     },
     std::collections::HashMap,
@@ -45,8 +45,8 @@ impl From<Response> for Vec<u8> {
 }
 
 /// Converts
-impl From<HttpErr> for Response {
-    fn from(err: HttpErr) -> Self {
+impl From<HttpStatus> for Response {
+    fn from(err: HttpStatus) -> Self {
         let mut ctx = Context::new();
         ctx.insert("status_code", &err.status_code);
         ctx.insert("status_text", &err.message);
@@ -85,11 +85,11 @@ impl Response {
 
     pub fn err(err_page: &str, headers: Option<Headers>) -> Self {
         let ctx = Context::new();
-        let http_err = HttpErr::from(err_page.to_string());
+        let http_err = HttpStatus::from(err_page.to_string());
 
         let page = match TEMPLATES.render(err_page, &ctx) {
             Ok(p) => p,
-            Err(e) => return Self::from(HttpErr::from(AppErr::from(e))),
+            Err(e) => return Self::from(HttpStatus::from(AppErr::from(e))),
         };
 
         let mut response = Response::default();
