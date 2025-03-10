@@ -113,9 +113,7 @@ impl Multiplexer {
                                 _ => continue,
                             },
                             Ok(request) => match Self::find_server(&self.servers, request.host()) {
-                                Some(server) => server
-                                    .direct(debug!(&request))
-                                    .into(),
+                                Some(server) => server.direct(&request).into(),
                                 None => Response::from(debug!(HttpErr::from(400))),
                             },
                         }

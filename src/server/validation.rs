@@ -24,7 +24,7 @@ impl Server {
                 .iter()
                 .all(|route| route.has_valid_config())
     }
-    
+
     // pub fn format_root(&mut self) {
     //     match self.root() {
     //        "/" =>  self.root = Some(""),

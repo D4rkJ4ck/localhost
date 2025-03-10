@@ -17,7 +17,7 @@ pub static TEMPLATES: LazyLock<Tera> = LazyLock::new(|| {
     let mut tera = match Tera::new(&full_path) {
         Ok(t) => t,
         Err(e) => {
-            eprintln!("Failed to load templates: {}", e);
+            debug!(e);
             std::process::exit(1);
         }
     };

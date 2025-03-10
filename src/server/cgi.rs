@@ -5,6 +5,7 @@ use {
         AppResult,
     },
     std::{
+        collections::HashMap,
         env,
         io::{
             self,
@@ -15,7 +16,7 @@ use {
 };
 
 impl Cgi {
-    pub fn interprete_python(path: &str) -> AppResult<Vec<u8>> {
+    pub fn interprete_python(path: &str) -> AppResult<(HashMap<String, String>, Vec<u8>)> {
         println!("Chemin reçu: {}", path);
 
         // Construire le chemin complet
@@ -58,7 +59,23 @@ impl Cgi {
                 format!("Le script a échoué: {}", error_msg),
             )));
         }
+        let output_str = String::from_utf8_lossy(&output.stdout);
+        let mut headers = HashMap::new();
+        let mut body = Vec::new();
+        let mut in_body = false;
 
-        Ok(output.stdout)
+        for line in output_str.lines() {
+            if in_body {
+                body.extend_from_slice(line.as_bytes());
+                body.extend_from_slice(b"\n");
+            }
+            else if line.is_empty() {
+                in_body = true;
+            }
+            else if let Some((key, value)) = line.split_once(": ") {
+                headers.insert(key.to_string(), value.to_string());
+            }
+        }
+        Ok((headers, body))
     }
 }

@@ -36,32 +36,18 @@ impl Http {
         let Resource::Path(s) = &req.resource;
 
         let route: Vec<&str> = s.split("/").collect();
-        // match route.iter().next_back() {
-        //     Some(&"") => {
-        //         let mut path = format!("public{}", s);
-        //         if route.len() > 1 && route[1] == "public" {
-        //             path = route[1..].join("/");
-        //         }
-               
-        //         if let Some(default_file) = server.find_default_file(s) {
-        //             return Self::serve_default(&default_file, debug!(&path), server.listing());
-        //         }
 
-        //         match !s.contains(".") {
-        //             true => Self::serve_default("index.html", debug!(&path), server.listing()),
-        //             _ => Self::serve_static(&path),
-        //         }
-        //     }
-        //     _ => Err(AppErr::NotFound),
-        // };
-        
         let mut path = format!("public{}", s);
         if route.len() > 1 && route[1] == "public" {
             path = route[1..].join("/");
         }
-       
+
         if let Some(default_file) = server.find_default_file(s) {
-            return Self::serve_default(&default_file, debug!(&path), server.listing());
+            return Self::serve_default(
+                &default_file,
+                debug!(&path),
+                server.listing(),
+            );
         }
 
         match !s.contains(".") {
@@ -79,8 +65,7 @@ impl Http {
                 ctx.insert("Size", &items.len());
             }
             Err(e) => {
-                debug!(e);
-                ctx.insert("Size", &0);
+                return Err(HttpErr::from(AppErr::from(e)));
             }
         }
 
@@ -90,17 +75,16 @@ impl Http {
 
         match page {
             Ok(page) => Ok(Response::ok(None, page.as_bytes().to_vec())),
-            Err(_) => Ok(Response::ok(None, Vec::new())),
+            Err(e) => Err(HttpErr::from(AppErr::from(e))),
         }
     }
 
     fn serve_static(path: &str) -> HttpResult<Response> {
         let mut headers = Headers::new();
-        let filepath: Vec<&str> = path.split("/").collect();
-        let final_path: String = filepath[1..].join("/");
+
         let mut cgi = false;
         // Déterminer le Content-Type en fonction de l'extension du fichier
-        let content_type = match final_path.split('.').last() {
+        let content_type = match path.split('.').last() {
             Some("css") => "text/css",
             Some("js") => "text/javascript",
             Some("html") => "text/html",
@@ -117,33 +101,26 @@ impl Http {
             Some("pdf") => "application/pdf",
             Some("xml") => "application/xml",
             Some("zip") => "application/zip",
-            _ => "text/plain", // Type par défaut pour les fichiers inconnus
+            _ => "text/plain",
         };
 
-        // Ajouter le Content-Type aux en-têtes
         headers.insert(
             "Content-Type".to_string(),
             content_type.to_string(),
         );
 
-        println!("final path{}", final_path);
+        println!("final path{}", path);
 
-        if !Path::exists(Path::new(&final_path)) {
-            let _ = HttpErr::from(404);
+        if !Path::exists(Path::new(&path)) {
+            return Err(HttpErr::from(404));
         }
         // Charger le contenu du fichier
-        let content = fs::read(&final_path)?;
+        let content = fs::read(&path)?;
 
-        // Retourner la réponse avec les en-têtes et le contenu
         if cgi {
-            match Cgi::interprete_python(&final_path) {
-                Ok(res) => {
-                    // Traitement en cas de succès avec la sortie du script Python
-                    Ok(Response::ok(Some(headers), res))
-                    // Utilisez res comme nécessaire
-                }
+            match Cgi::interprete_python(&path) {
+                Ok((cgi_headers, res)) => Ok(Response::ok(Some(cgi_headers), res)),
                 Err(err) => {
-                    // Journaliser l'erreur et retourner une réponse d'erreur
                     eprintln!("Erreur d'exécution Python: {:?}", err);
                     return Err(debug!(HttpErr::from(500)));
                 }

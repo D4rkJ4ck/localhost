@@ -4,7 +4,6 @@
         <meta charset="UTF-8" >
         <meta name="viewport" content="width=device-width, initial-scale=1.0" >
         <title>Rust</title>
-        <link rel="stylesheet" href="/styles.css" >
         <style>
             body {
                 font-family: Arial, sans-serif;
@@ -117,11 +116,11 @@
                         window.location.reload();
                     } else {
                         let responseText = await response.text();
-                        alert(`Failed to delete item: ${responseText}`);
+                       // alert(`Failed to delete item: ${responseText}`);
                     }
                 } catch (error) {
                     console.error("Error:", error);
-                    alert("Error occurred while deleting item");
+                    // alert("Error occurred while deleting item");
                 }
             }
         </script>

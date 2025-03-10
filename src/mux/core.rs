@@ -39,7 +39,7 @@ impl Multiplexer {
         let size_limit = config
             .size_limit()
             .unwrap_or(2 * 1024 * 1024);
-        
+
         let servers = match config.servers() {
             Some(servers) => servers,
             None => return Err(AppErr::NoServer),
