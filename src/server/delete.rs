@@ -8,8 +8,8 @@ use {
             Response,
         },
         utils::{
-            HttpStatus,
             HttpResult,
+            HttpStatus,
         },
     },
     std::fs,

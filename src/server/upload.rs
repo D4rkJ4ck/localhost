@@ -10,8 +10,8 @@ use {
         utils::{
             find_bytes,
             AppErr,
-            HttpStatus,
             HttpResult,
+            HttpStatus,
             BOUNDARY_REGEX,
             CONTENT_DISPOSITION_REGEX,
             TEMPLATES,

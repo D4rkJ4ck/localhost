@@ -55,7 +55,7 @@ impl From<HttpStatus> for Response {
             .render("error.html", &ctx)
             .unwrap_or_else(|_| {
                 format!(
-                    "<h1>Error {}</h1><p>{}</p>",
+                    "<h1>{}</h1><p>{}</p>",
                     err.status_code, err.message
                 )
             });

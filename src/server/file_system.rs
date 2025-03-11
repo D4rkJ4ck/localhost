@@ -47,11 +47,11 @@ impl FileSystem {
                 .file_name()
                 .into_string()
                 .unwrap();
-            
+
             if let Ok(stripped_path) = full_path.strip_prefix("public") {
                 full_path = stripped_path.to_path_buf();
             }
-            
+
             let metadata = entry.metadata()?;
             let size = metadata.len();
             let modified_at = metadata.modified()?;

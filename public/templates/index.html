@@ -1,42 +1,21 @@
 <!doctype html>
 <html lang="en">
     <head>
-        <meta charset="UTF-8" >
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" >
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Rust</title>
         <style>
-            body {
-                font-family: Arial, sans-serif;
-                margin: 0;
-                padding: 1.6rem;
-            }
-
-            h1,
-            h3 {
-                margin: 0;
-                padding: 0;
-            }
-
-            li {
-                cursor: pointer;
-            }
-
-            .directory {
-                font-weight: bold;
-            }
-
-            .item {
-                display: flex;
-                padding: 0.7rem;
+            body { font-family: Arial, sans-serif; margin: 0; padding: 1.6rem; }
+            h1, h3 { margin: 0; padding: 0; }
+            li { cursor: pointer; }
+            .directory { font-weight: bold; }
+            .item { display: flex; padding: 0.7rem;
                 border-bottom: 1px solid #eee;
             }
-
             .name {
                 flex: 1;
             }
-
-            .size,
-            .date {
+            .size {
                 width: 9rem;
                 text-align: right;
             }
@@ -55,6 +34,21 @@
             .delete-btn:hover {
                 background-color: #cc0000;
             }
+            
+            .upload-btn {
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                padding: 10px;
+                background-color: #007bff;
+                color: white;
+                text-decoration: none;
+                border-radius: 5px;
+            }
+
+            .upload-btn:hover {
+                background-color: #0056b3;
+            }
         </style>
     </head>
 
@@ -64,7 +58,7 @@
         <div class="item">
             <div class="name"><strong>Name</strong></div>
             <div class="size"><strong>Size</strong></div>
-            <div class="date"><strong>Last Modified</strong></div>
+            <!-- <div class="date"><strong>Last Modified</strong></div> -->
         </div>
         {% for item in list %}
         <div class="item">
@@ -72,32 +66,22 @@
                 <a href="{{ item.link }}">{{ item.name }}</a>
             </div>
             <div class="actions">
-                  {% if item.in_upload_dir %}
-                       <button class="delete-btn" onclick="deleteItem('{{ item.name }}')">
+                {% if item.in_upload_dir %}
+                <button
+                    class="delete-btn"
+                    onclick="deleteItem('{{ item.name }}')"
+                >
                     Delete
                 </button>
-                  {% endif %}
+                {% endif %}
             </div>
             <div class="size">{{ item.size }}</div>
             <!-- <div class="date">{{ item.modified_at | date(format="%Y-%m-%d %H:%M:%S") }}</div> -->
         </div>
         {% endfor %}
+        <a href="/upload" class="upload-btn">Upload</a>
 
         <script>
-            document.addEventListener("DOMContentLoaded", (event) => {
-                const items = document.querySelectorAll("li");
-                items.forEach((item) => {
-                    item.addEventListener("click", () => {
-                        const value = item.getAttribute("data-value");
-                        console.log(value);
-                        // listOfItems.push(value);
-                        // localStorage.setItem('list_of_items', JSON.stringify(listOfItems));
-                        // Navigate to the same page with a query parameter
-                        // window.location.href = `/?selected=${encodeURIComponent(listOfItems.join('&'))}`;
-                    });
-                });
-            });
-
             async function deleteItem(itemName, isDirectory) {
                 try {
                     const response = await fetch(`/delete/${itemName}`, {
@@ -116,7 +100,7 @@
                         window.location.reload();
                     } else {
                         let responseText = await response.text();
-                       // alert(`Failed to delete item: ${responseText}`);
+                        // alert(`Failed to delete item: ${responseText}`);
                     }
                 } catch (error) {
                     console.error("Error:", error);

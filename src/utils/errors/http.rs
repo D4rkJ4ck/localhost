@@ -30,7 +30,10 @@ impl From<String> for HttpStatus {
         let status_code = match msg {
             _ if msg.contains("ok") => 200,
             _ if msg.contains("moved permanently") => 301,
+            _ if msg.contains("found") => 302,
+            _ if msg.contains("see other") => 303,
             _ if msg.contains("bad request") => 400,
+            _ if msg.contains("unauthorized") => 401,
             _ if msg.contains("forbidden") => 403,
             _ if msg.contains("not found") => 404,
             _ if msg.contains("method not allowed") => 405,
@@ -50,7 +53,10 @@ impl From<u16> for HttpStatus {
         let msg = match status_code {
             200 => "OK",
             301 => "Moved Permanently",
+            302 => "Found",
+            303 => "See Other",
             400 => "Bad Request",
+            401 => "Unauthorized",
             403 => "Forbidden",
             404 => "Not Found",
             405 => "Method Not Allowed",

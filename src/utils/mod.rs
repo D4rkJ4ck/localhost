@@ -11,8 +11,8 @@ pub(super) use {
     errors::{
         AppErr,
         AppResult,
-        HttpStatus,
         HttpResult,
+        HttpStatus,
     },
     functions::{
         find_bytes,

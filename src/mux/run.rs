@@ -93,7 +93,7 @@ impl Multiplexer {
 
                         let client = match self
                             .streams
-                            .get_mut(debug!(&event_fd))
+                            .get_mut(&event_fd)
                         {
                             Some(client) => client,
                             None => continue,
@@ -117,27 +117,22 @@ impl Multiplexer {
                                     let addr = client
                                         .stream
                                         .local_addr()
-                                        .unwrap().to_string();
+                                        .unwrap()
+                                        .to_string();
                                     server
                                         .direct(&request, &mut client.stream, &addr)
                                         .into()
                                 }
-                                None => Response::from(debug!(HttpStatus::from(400))),
+                                None => Response::from(HttpStatus::from(400)),
                             },
                         }
                         .into();
 
-                        if let Err(e) = client
+                        let _ = client
                             .stream
-                            .write(response.as_slice())
-                        {
-                            debug!(e);
-                        }
-
+                            .write(response.as_slice());
                         let _ = client.stream.flush();
-                        if let Err(e) = self.remove(event_fd) {
-                            debug!(e);
-                        }
+                        let _ = self.remove(event_fd);
                     }
                 }
             }

@@ -162,7 +162,7 @@ impl Http {
         let mut ctx = Context::new();
         ctx.insert("title", "Rust");
 
-        let page = TEMPLATES
+        let _page = TEMPLATES
             .render(&fichier, &ctx)
             .map_err(|e| AppErr::from(debug!(e)))?;
 
@@ -203,15 +203,11 @@ impl Http {
             "Set-Cookie".to_string(),
             format!("session_id={}; Path=/; HttpOnly", session_id),
         );
-        headers.insert(
-            "Location".to_string(),
-            "/".to_string(),
-        );
+        headers.insert("Location".to_string(), "/".to_string());
 
-        // --- Return 303 See Other Redirect Response ---
-        let mut response = Response::from((HttpStatus::from(303))); // Create default Response
-        response.set_headers(Some(headers)); // Set Set-Cookie header
+        let mut response = Response::from(HttpStatus::from(301));
+        response.set_headers(Some(headers));
 
-        Ok(response) // Return the 303 Redirect Response
+        Ok(response)
     }
 }

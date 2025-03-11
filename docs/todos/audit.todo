@@ -38,11 +38,11 @@ Configuration file:
 
 ✔ Limit the client body (for example: curl -X POST -H "Content-Type: plain/text" --data "BODY with something shorter or longer than body limit"). @done(25-03-10 04:22)
 
-☐ Setup routes and ensure they are taken into account.
+✔ Setup routes and ensure they are taken into account. @done(25-03-11 11:57)
 
-☐ Setup a default file in case the path is a directory.
+✔ Setup a default file in case the path is a directory. @done(25-03-11 11:58)
 
-☐ Setup a list of accepted methods for a route (for example: try to DELETE something with and without permission).
+✔ Setup a list of accepted methods for a route (for example: try to DELETE something with and without permission). @done(25-03-11 11:58)
 
 Methods and cookies:
 
@@ -54,7 +54,7 @@ Methods and cookies:
 
 ✔ Are the DELETE requests working properly? @done(25-03-10 05:29)
 
-☐ Test a WRONG request, is the server still working properly?
+✔ Test a WRONG request, is the server still working properly? @done(25-03-11 11:57)
 
 ✔ Upload some files to the server and get them back to test they were not corrupted. @done(25-03-10 05:31)
 
@@ -68,13 +68,13 @@ Interaction with the browser:
 
 ✔ Are the request and response headers correct? (It should serve a full static website without any problem). @done(25-03-11 01:20)
 
-☐ Try a wrong URL on the server, is it handled properly?
+✔ Try a wrong URL on the server, is it handled properly? @done(25-03-11 11:58)
 
 ✔ Try to list a directory, is it handled properly? @done(25-03-11 01:20)
 
 ✔ Try a redirected URL, is it handled properly? @done(25-03-11 01:21)
 
-☐ Check the implemented CGI, does it works properly with chunked and unchunked data?
+✔ Check the implemented CGI, does it works properly with chunked and unchunked data? @done(25-03-11 12:01)
 
 Port issues:
 
@@ -93,7 +93,7 @@ Siege & stress test:
 
 Use siege with a GET method on an empty page, availability should be at least 99.5% with the command `siege -b [IP]:[PORT]`.
 
-☐ Check if there is no memory leak (you could use some tools like top).
+✔ Check if there is no memory leak (you could use some tools like top). @done(25-03-11 12:48)
 
 ✔ Check if there is no hanging connection. @done(25-03-11 01:26)
 
