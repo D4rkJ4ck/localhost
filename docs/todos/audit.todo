@@ -64,15 +64,15 @@ Interaction with the browser:
 
 `Open the browser used by the team during tests and its developer tools panel to help you with tests.`
 
-☐ Is the browser connecting with the server with no issues?
+✔ Is the browser connecting with the server with no issues? @done(25-03-11 01:20)
 
-☐ Are the request and response headers correct? (It should serve a full static website without any problem).
+✔ Are the request and response headers correct? (It should serve a full static website without any problem). @done(25-03-11 01:20)
 
 ☐ Try a wrong URL on the server, is it handled properly?
 
-☐ Try to list a directory, is it handled properly?
+✔ Try to list a directory, is it handled properly? @done(25-03-11 01:20)
 
-☐ Try a redirected URL, is it handled properly?
+✔ Try a redirected URL, is it handled properly? @done(25-03-11 01:21)
 
 ☐ Check the implemented CGI, does it works properly with chunked and unchunked data?
 
@@ -95,10 +95,10 @@ Use siege with a GET method on an empty page, availability should be at least 99
 
 ☐ Check if there is no memory leak (you could use some tools like top).
 
-☐ Check if there is no hanging connection.
+✔ Check if there is no hanging connection. @done(25-03-11 01:26)
 
 General:
 
-☐ There's more than one CGI system such as [Python,C++,Perl].
+✘ There's more than one CGI system such as [Python,C++,Perl]. @cancelled(25-03-11 01:26)
 
-☐ There is a second implementation of the server in a different language (repeat practical tests on it before to validate).
+✘ There is a second implementation of the server in a different language (repeat practical tests on it before to validate). @cancelled(25-03-11 01:26)
